@@ -1,0 +1,2414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sources, method and research notes · GPU Token Revenue Calculator</title>
+<meta name="description" content="Where every number in the GPU token revenue calculator comes from: sources, method, the traffic-share model and its accuracy, results at the snapshot, findings and limits.">
+<link rel="canonical" href="https://siddhant1999.github.io/gpu-token-revenue/research.html">
+<link rel="alternate" type="text/markdown" href="llms-full.txt">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--plane:#f2f4f7;--surface:#fff;--ink:#151a21;--ink2:#5a6472;--line:#e1e5eb;--line2:#c6cdd7;--accent:#257de0;--accent-ink:#1757ac;--chip:#eef1f5;--good:#006c10;--bad:#b42324;--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--plane:#0c0f13;--surface:#161a20;--ink:#e9ecf0;--ink2:#9aa3ae;--line:#2a3038;--line2:#3d4651;--accent:#338ced;--accent-ink:#84b9f3;--chip:#1f252d;--good:#53c556;--bad:#eb6263;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);font:400 15.5px/1.6 var(--sans);-webkit-text-size-adjust:100%}
+main{max-width:1180px;margin:0 auto;padding:22px 20px 64px;display:flex;flex-direction:column;gap:16px}
+a{color:var(--accent-ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+nav.crumbs{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+nav.crumbs a[aria-current]{color:var(--ink);font-weight:600;text-decoration:none}
+article{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:26px 28px 30px;min-width:0}
+h1{font-size:28px;line-height:1.2;letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance}
+h2{font-size:20px;line-height:1.3;margin:34px 0 10px;padding-top:18px;border-top:1px solid var(--line);text-wrap:balance}
+h3{font-size:16px;margin:24px 0 8px}
+p,li{max-width:86ch}
+p{margin:0 0 12px}
+ul,ol{margin:0 0 14px;padding-left:22px}
+li{margin:4px 0}
+code{font:400 .9em var(--mono);background:var(--chip);padding:1px 5px;border-radius:4px}
+pre{background:var(--chip);border-radius:8px;padding:12px 14px;overflow-x:auto;max-width:100%}
+pre code{background:none;padding:0;font-size:13px;line-height:1.55}
+.scroll{overflow-x:auto;margin:0 0 16px}
+table{border-collapse:collapse;font-size:13.5px;line-height:1.4;min-width:min(100%,520px)}
+th{font-weight:600;font-size:12.5px;color:var(--ink2);text-align:left;vertical-align:bottom;padding:7px 10px;border-bottom:1px solid var(--line2)}
+td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th:first-child,td:first-child{padding-left:0}
+td[style*="right"],td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.n,th.n{text-align:right}
+td.w{min-width:220px;max-width:380px}
+tr.off td{color:var(--ink2)}
+tr.off a{color:var(--ink2)}
+.tag{display:inline-block;font:500 11px/1 var(--sans);padding:3px 6px;border-radius:5px;background:var(--chip);color:var(--ink2);white-space:nowrap}
+.note{color:var(--ink2);font-size:13.5px}
+footer{color:var(--ink2);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 16px}
+@media (max-width:640px){article{padding:18px 16px 22px}h1{font-size:23px}}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://siddhant1999.github.io/gpu-token-revenue/#site","url":"https://siddhant1999.github.io/gpu-token-revenue/","name":"GPU Token Revenue Calculator","description":"Which open-weight models on OpenRouter would earn the most on rented NVIDIA GPUs (B300, GB300 NVL72, B200, GB200 NVL72, H200, H100): fit, token revenue, estimated share of traffic and margin per model, what each inference provider serves and earns, and published GPU rental prices by contract length with sources. A dated snapshot with full sources and method.","inLanguage":"en","publisher":{"@type":"Person","name":"siddhant1999","url":"https://github.com/siddhant1999"}},{"@type":"WebApplication","@id":"https://siddhant1999.github.io/gpu-token-revenue/#app","url":"https://siddhant1999.github.io/gpu-token-revenue/","name":"GPU Token Revenue Calculator","description":"Which open-weight models on OpenRouter would earn the most on rented NVIDIA GPUs (B300, GB300 NVL72, B200, GB200 NVL72, H200, H100): fit, token revenue, estimated share of traffic and margin per model, what each inference provider serves and earns, and published GPU rental prices by contract length with sources. A dated snapshot with full sources and method.","applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser with JavaScript)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"creator":{"@type":"Person","name":"siddhant1999","url":"https://github.com/siddhant1999"},"creditText":"Code, data collection, fitted models and notes produced by Claude, an AI model made by Anthropic, for the site owner. Not independently audited.","dateModified":"2026-12-08T13:48Z","isBasedOn":["https://siddhant1999.github.io/gpu-token-revenue/#models","https://siddhant1999.github.io/gpu-token-revenue/#benchmarks","https://siddhant1999.github.io/gpu-token-revenue/#rental-prices"],"subjectOf":{"@id":"https://siddhant1999.github.io/gpu-token-revenue/research.html"}},{"@type":"SoftwareSourceCode","name":"GPU Token Revenue Calculator (page and data)","codeRepository":"https://github.com/siddhant1999/gpu-token-revenue","targetProduct":{"@id":"https://siddhant1999.github.io/gpu-token-revenue/#app"}},{"@type":"TechArticle","@id":"https://siddhant1999.github.io/gpu-token-revenue/research.html","url":"https://siddhant1999.github.io/gpu-token-revenue/research.html","headline":"GPU token revenue calculator: sources, method and research notes","about":{"@id":"https://siddhant1999.github.io/gpu-token-revenue/#app"},"author":{"@type":"Person","name":"siddhant1999","url":"https://github.com/siddhant1999"},"creditText":"Code, data collection, fitted models and notes produced by Claude, an AI model made by Anthropic, for the site owner. Not independently audited.","datePublished":"2026-12-08","dateModified":"2026-12-08T13:48Z","inLanguage":"en","encoding":{"@type":"MediaObject","encodingFormat":"text/markdown","contentUrl":"https://siddhant1999.github.io/gpu-token-revenue/llms-full.txt"}},{"@type":"Dataset","@id":"https://siddhant1999.github.io/gpu-token-revenue/#models","name":"Open-weight models on OpenRouter: provider prices, traffic, cache-hit rates and speed","description":"One-day snapshot of 150 open-weight models and 820 provider endpoints. Source: OpenRouter (openrouter.ai), as of 8 December 2026. Model sizes from Hugging Face.","url":"https://siddhant1999.github.io/gpu-token-revenue/research.html#sources","creator":{"@type":"Person","name":"siddhant1999","url":"https://github.com/siddhant1999"},"isAccessibleForFree":true,"temporalCoverage":"2026-12-08","dateModified":"2026-12-08T13:48Z","isBasedOn":["https://openrouter.ai/api/v1/models","https://openrouter.ai/rankings","https://huggingface.co/"],"creditText":"Code, data collection, fitted models and notes produced by Claude, an AI model made by Anthropic, for the site owner. Not independently audited.","distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://siddhant1999.github.io/gpu-token-revenue/data/models.json"},{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://siddhant1999.github.io/gpu-token-revenue/data/meta.json"}],"citation":"Source: OpenRouter (openrouter.ai), as of 8 December 2026","measurementTechnique":"OpenRouter public API and public model pages read by script; token counts for the UTC day so far scaled to a full day."},{"@type":"Dataset","@id":"https://siddhant1999.github.io/gpu-token-revenue/#benchmarks","name":"Inference throughput operating points per model and NVIDIA GPU","description":"1585 kept operating points from 2856 InferenceX benchmark runs dated 2025-10-29 to 2026-12-08.","url":"https://siddhant1999.github.io/gpu-token-revenue/research.html#sources","creator":{"@type":"Person","name":"siddhant1999","url":"https://github.com/siddhant1999"},"isAccessibleForFree":true,"temporalCoverage":"2026-12-08","dateModified":"2026-12-08T13:48Z","isBasedOn":["https://inferencex.semianalysis.com/","https://github.com/SemiAnalysisAI/InferenceX"],"creditText":"Code, data collection, fitted models and notes produced by Claude, an AI model made by Anthropic, for the site owner. Not independently audited.","distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://siddhant1999.github.io/gpu-token-revenue/data/bench.json"}],"citation":"Source: SemiAnalysis InferenceX"},{"@type":"Dataset","@id":"https://siddhant1999.github.io/gpu-token-revenue/#rental-prices","name":"Published NVIDIA GPU rental prices by contract length","description":"531 published offers for B300, GB300 NVL72, B200, GB200 NVL72, H200 and H100 from 59 providers, collected 8 December 2026, each with its source link and whether it is counted.","url":"https://siddhant1999.github.io/gpu-token-revenue/rental-prices.html","creator":{"@type":"Person","name":"siddhant1999","url":"https://github.com/siddhant1999"},"isAccessibleForFree":true,"temporalCoverage":"2026-12-08","dateModified":"2026-12-08T13:48Z","isBasedOn":["https://savrn.com/ai-index/pricing/gpus/b200","https://savrn.com/ai-index/pricing/gpus/b300","https://savrn.com/ai-index/pricing/gpus/gb200","https://savrn.com/ai-index/pricing/gpus/gb300","https://savrn.com/ai-index/pricing/gpus/h100","https://savrn.com/ai-index/pricing/gpus/h200","https://console.impossiblecloud.com/api/gpu/offers"],"creditText":"Code, data collection, fitted models and notes produced by Claude, an AI model made by Anthropic, for the site owner. Not independently audited.","distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://siddhant1999.github.io/gpu-token-revenue/data/quotes.json"}],"citation":"Includes rows from the SAVRN AI index price tables, © SAVRN, CC BY 4.0, merged with direct reads of provider pages, normalised and filtered."}]}</script>
+</head>
+<body>
+<main>
+<nav class="crumbs" aria-label="Site"><a href="./">Calculator</a> <a href="research.html" aria-current="page">Sources and research</a> <a href="rental-prices.html">Every rental price</a> <a href="models.html">Every model</a> <a href="data/README.md">Data dictionary</a> <a href="llms.txt">llms.txt</a></nav>
+<article>
+<h1>GPU token revenue calculator: sources, method and research notes</h1>
+<p>This page documents the calculator at <a href="https://siddhant1999.github.io/gpu-token-revenue/">siddhant1999.github.io/gpu-token-revenue</a>: where every number comes from, how it was read, what was done to it, what the results were on the day, and what is uncertain. It is written to be read without JavaScript, by people and by software agents.</p>
+<ul>
+<li><strong>What the calculator answers.</strong> If you rent NVIDIA GPUs (B300, GB300 NVL72, B200, GB200 NVL72, H200 or H100) and sell open-weight model inference by the token through OpenRouter, which models are worth serving, what would they earn, and what do the GPUs cost at each contract length.</li>
+<li><strong>Snapshot, not a live feed.</strong> Token prices were read at 10:03 UTC on 8 December 2026. Traffic is the UTC day of 8 December 2026 up to 10:03 UTC, scaled to a full day. Benchmarks were run between 2025-10-29 and 2026-12-08. GPU rental prices were collected on 8 December 2026.</li>
+<li><strong>Size.</strong> 150 open-weight models, 820 provider endpoints from 67 providers, about 20.7T tokens a day; 2,856 benchmark runs kept as 1,585 operating points; 531 GPU rental price rows (480 with a price) from 59 providers.</li>
+<li><strong>Who made it.</strong> The site belongs to GitHub user <a href="https://github.com/siddhant1999">siddhant1999</a>. The code, the data collection, the fitted models and these notes were produced by Claude, an AI model made by Anthropic, working for the owner; part of the rental-price reading was done by research subagents (smaller Claude models). The numbers have not been independently audited.</li>
+<li><strong>Not affiliated</strong> with OpenRouter, SemiAnalysis, SAVRN, NVIDIA or any provider named here. Not financial advice.</li>
+</ul>
+<p>Contents: <a href="#glance">At a glance</a> · <a href="#sources">Sources</a> · <a href="#files">Data files</a> · <a href="#method">Method</a> · <a href="#share">How your share of traffic is estimated</a> · <a href="#rental">GPU rental prices</a> · <a href="#checks">Checks</a> · <a href="#results">Results</a> · <a href="#findings">Findings</a> · <a href="#limits">Uncertain and unverified</a> · <a href="#openrouter">Context on OpenRouter</a> · <a href="#terms">Terms and attribution</a> · <a href="#agents">For software agents</a></p>
+<h2 id="glance">At a glance</h2>
+<p>The calculator's answer at its default settings for each GPU: the default order size, the typical published on-demand rental price, market-average token prices, and the share of traffic a typical newcomer would be estimated to win. Margin is token revenue minus the GPU bill, per day.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Setup</th>
+<th style="text-align: right;">GPU price per hour</th>
+<th style="text-align: right;">Revenue per day</th>
+<th style="text-align: right;">GPU bill per day</th>
+<th style="text-align: right;">Margin per day</th>
+<th style="text-align: right;">Cautious to strong share</th>
+<th>Best single model</th>
+<th style="text-align: right;">GPUs filled</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8 × B300</td>
+<td style="text-align: right;">$9.95</td>
+<td style="text-align: right;">$5,558</td>
+<td style="text-align: right;">$1,910</td>
+<td style="text-align: right;"><strong>$3,647</strong></td>
+<td style="text-align: right;">$1,434 to $3,647</td>
+<td>Kimi K3.1 Pro</td>
+<td style="text-align: right;">100%</td>
+</tr>
+<tr>
+<td>72 × GB300 NVL72</td>
+<td style="text-align: right;">$15.93</td>
+<td style="text-align: right;">$26,175</td>
+<td style="text-align: right;">$27,527</td>
+<td style="text-align: right;"><strong>−$1,352</strong></td>
+<td style="text-align: right;">−$17,873 to $14,617</td>
+<td>Amazon Ergo</td>
+<td style="text-align: right;">72%</td>
+</tr>
+<tr>
+<td>8 × B200</td>
+<td style="text-align: right;">$8.25</td>
+<td style="text-align: right;">$2,760</td>
+<td style="text-align: right;">$1,584</td>
+<td style="text-align: right;"><strong>$1,176</strong></td>
+<td style="text-align: right;">$990 to $2,979</td>
+<td>Kimi K3.1 Pro</td>
+<td style="text-align: right;">75%</td>
+</tr>
+<tr>
+<td>72 × GB200 NVL72</td>
+<td style="text-align: right;">$11.88</td>
+<td style="text-align: right;">$22,028</td>
+<td style="text-align: right;">$20,529</td>
+<td style="text-align: right;"><strong>$1,499</strong></td>
+<td style="text-align: right;">−$9,720 to $17,662</td>
+<td>Kimi K3.1 Pro</td>
+<td style="text-align: right;">67%</td>
+</tr>
+<tr>
+<td>8 × H200</td>
+<td style="text-align: right;">$5.35</td>
+<td style="text-align: right;">$1,623</td>
+<td style="text-align: right;">$1,027</td>
+<td style="text-align: right;"><strong>$596</strong></td>
+<td style="text-align: right;">$45 to $1,219</td>
+<td>Qwen3.6 27B</td>
+<td style="text-align: right;">89%</td>
+</tr>
+<tr>
+<td>8 × H100</td>
+<td style="text-align: right;">$4.41</td>
+<td style="text-align: right;">$1,395</td>
+<td style="text-align: right;">$847</td>
+<td style="text-align: right;"><strong>$549</strong></td>
+<td style="text-align: right;">$5 to $899</td>
+<td>Qwen3.6 27B</td>
+<td style="text-align: right;">92%</td>
+</tr>
+</tbody>
+</table></div>
+<p>Read the "cautious to strong" column before the margin: the share of traffic a new provider wins is the least certain input, and it moves the answer more than anything else. These are estimates for one day of traffic and one day of prices. They are not a forecast.</p>
+<h2 id="sources">Where every number comes from</h2>
+<p>Each row is one kind of input. "File" is where it lands in the data files this site serves; field names are explained in the <a href="data/README.md">data dictionary</a>. The same list is in machine-readable form in <a href="data/sources.json">data/sources.json</a>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Source</th>
+<th>How it was read</th>
+<th>When</th>
+<th>File and fields</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Which models exist, their names, context length and release date</td>
+<td><a href="https://openrouter.ai/api/v1/models">OpenRouter models API</a></td>
+<td>One request by script; models flagged open-weight are kept</td>
+<td>8 December 2026, 10:03 UTC</td>
+<td><code>models.json</code>: id, name, author, hf, ctx, created</td>
+</tr>
+<tr>
+<td>List prices per provider, precision, service tier, status, uptime</td>
+<td>OpenRouter endpoints API, <code>/api/v1/models/{model}/endpoints</code></td>
+<td>One request per model by script</td>
+<td>same</td>
+<td><code>models.json</code> endpoints: i, o, c, q, tier, st, up</td>
+</tr>
+<tr>
+<td>Tokens served per provider, realized prices, cache-hit rates, speed and latency</td>
+<td>OpenRouter's public model pages, <code>openrouter.ai/{model}</code></td>
+<td>Read by script from the data embedded in each page (152 pages)</td>
+<td>8 December 2026, around 10:03 UTC</td>
+<td><code>models.json</code> endpoints: tok, ei, eo, hit, spd, lat; models: vol, wIn, wOut, wHit, spd</td>
+</tr>
+<tr>
+<td>Model sizes (total and active parameters, weight size)</td>
+<td><a href="https://huggingface.co">Hugging Face</a> model metadata and <code>config.json</code>; OpenRouter descriptions; model names; a hand-entered table</td>
+<td>By script, plus 43 models entered by hand</td>
+<td>cached copies, read on or before 8 December 2026</td>
+<td><code>models.json</code>: total, active, psrc, E, nat, dense, nohf</td>
+</tr>
+<tr>
+<td>Throughput per GPU</td>
+<td><a href="https://inferencex.semianalysis.com/">InferenceX</a> by SemiAnalysis, public API</td>
+<td>One request per benchmarked model by script</td>
+<td>runs dated 2025-10-29 to 2026-12-08</td>
+<td><code>bench.json</code>; fitted constants in <code>meta.json</code> est, fp8Factor</td>
+</tr>
+<tr>
+<td>Phala's token prices</td>
+<td><a href="https://phala.com/pricing">phala.com/pricing</a></td>
+<td>Typed in by hand</td>
+<td>7 December 2026</td>
+<td><code>models.json</code> endpoints with ext = 1</td>
+</tr>
+<tr>
+<td>GPU rental prices</td>
+<td>The <a href="https://savrn.com/ai-index/pricing/gpus/b300">SAVRN AI index</a> price table for each GPU; provider pricing pages and price APIs; the <a href="https://console.impossiblecloud.com/api/gpu/offers">Impossible Cloud offers feed</a>; two brokers; other price trackers</td>
+<td>Tracker pages and the feed by script; provider pages read by Claude and by research subagents</td>
+<td>8 December 2026</td>
+<td><code>quotes.json</code>, one row per offer with its own source link</td>
+</tr>
+<tr>
+<td>GPU memory, replica sizes, memory per parameter</td>
+<td>Entered in the build script</td>
+<td>By hand</td>
+<td>–</td>
+<td><code>meta.json</code> chips; constants listed under Method</td>
+</tr>
+<tr>
+<td>Everything else (scaling law, share model, typical rental price, provider earnings, margins)</td>
+<td>Computed here from the inputs above</td>
+<td>See Method</td>
+<td>8 December 2026</td>
+<td><code>meta.json</code> est, share; <code>models.json</code> w, sref; computed in the page</td>
+</tr>
+</tbody>
+</table></div>
+<h3>OpenRouter</h3>
+<ul>
+<li><strong>Models and list prices</strong> come from the public API: <code>GET https://openrouter.ai/api/v1/models</code> and, for each open-weight model, its <code>endpoints</code> resource. Prices are converted from dollars per token to dollars per million tokens. Of the open-weight models listed, 150 have at least one paid endpoint and are kept; variants of one model (same canonical slug) are merged into one entry.</li>
+<li><strong>Traffic, realized prices, cache-hit rates and speeds per provider</strong> are not in that API. They were read by script from the data embedded in each public model page: tokens served so far in the UTC day, the effective input and output price buyers paid, the cache-hit rate, and the median throughput and latency over the last 30 minutes. Requests were made three at a time with a pause between them.</li>
+<li><strong>Scaling to a day.</strong> The token counts cover the UTC day so far. The pages were read when 41.9% of the day had passed, so every count is divided by 0.4191. A model's total also includes tokens on endpoints that are not in the paid price list (free variants).</li>
+<li><strong>Terms.</strong> OpenRouter publishes its rankings and Data API datasets under CC BY 4.0 with a citation line (<a href="https://openrouter.ai/docs/cookbook/administration/data-api">Data API documentation</a>). The per-provider figures used here are not part of those datasets. OpenRouter's <a href="https://openrouter.ai/terms">terms of service</a> (updated 31 August 2026) restrict copying site content with scripts, so anyone reusing <code>models.json</code> should read those terms first and should prefer the Data API where it covers the need. Credit line used on this site: "Source: OpenRouter (openrouter.ai), as of 8 December 2026".</li>
+</ul>
+<h3>Hugging Face and model sizes</h3>
+<p>For each model OpenRouter links to a Hugging Face repository, the script reads <code>https://huggingface.co/api/models/{id}</code> (parameter counts by data type) and <code>{id}/resolve/main/config.json</code>. The size used comes from the first of these that gives one:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Source of the parameter count (<code>psrc</code>)</th>
+<th style="text-align: right;">Models</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hugging Face safetensors parameter count (dense model: every parameter is active)</td>
+<td style="text-align: right;">51</td>
+</tr>
+<tr>
+<td>entered by hand from the model card or, where no card states it, from press reports</td>
+<td style="text-align: right;">43</td>
+</tr>
+<tr>
+<td>parsed from the Hugging Face repository name (for example 480B-A35B)</td>
+<td style="text-align: right;">23</td>
+</tr>
+<tr>
+<td>parsed from the model description OpenRouter publishes</td>
+<td style="text-align: right;">18</td>
+</tr>
+<tr>
+<td>estimated from the layer and expert sizes in the Hugging Face config.json</td>
+<td style="text-align: right;">11</td>
+</tr>
+<tr>
+<td>parsed from the model name and treated as dense</td>
+<td style="text-align: right;">4</td>
+</tr>
+</tbody>
+</table></div>
+<p>The 43 hand-entered sizes are listed in full in the <a href="models.html">model table</a> (source "by hand"). They were taken from model cards and, for a few models whose weights are not public, from press reports; they were not re-verified for these notes. 4 models have weights that could not be read from Hugging Face (gated or not yet published); the calculator shows them but leaves them out of the plan.</p>
+<h3>InferenceX (throughput)</h3>
+<p>InferenceX is SemiAnalysis's open benchmark of inference engines on accelerators; its code is open source under Apache 2.0 (<a href="https://github.com/SemiAnalysisAI/InferenceX">repository</a>). Rows were pulled from its public API (<code>/api/v1/availability</code>, then <code>/api/v1/benchmarks?model={key}</code>) for six GPUs and two traffic shapes: agentic coding traces and chat with 8k tokens in and 1k out. 2,856 runs passed the filters and 1,585 operating points are kept, across 20 benchmarked model keys and these engines: sglang, dynamo-sglang, trt, vllm, dynamo-trt, dynamo-vllm, llmd-vllm, tilert, tokenspeed.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Benchmark key</th>
+<th>Model</th>
+<th>GPUs with runs</th>
+<th>Traffic shapes</th>
+<th style="text-align: right;">Runs</th>
+<th>Latest run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>dsr1</td>
+<td>DeepSeek R1</td>
+<td>H100, H200, B200, GB200 NVL72, B300, GB300 NVL72</td>
+<td>chat</td>
+<td style="text-align: right;">342</td>
+<td>2026-10-22</td>
+</tr>
+<tr>
+<td>dsv4</td>
+<td>DeepSeek V4 Pro</td>
+<td>H200, B200, GB200 NVL72, B300, GB300 NVL72</td>
+<td>agentic and chat</td>
+<td style="text-align: right;">306</td>
+<td>2026-10-29</td>
+</tr>
+<tr>
+<td>dsv41flash</td>
+<td>DeepSeek V4.1 Flash</td>
+<td>H100, H200, B200, GB200 NVL72, B300, GB300 NVL72</td>
+<td>agentic</td>
+<td style="text-align: right;">176</td>
+<td>2026-12-08</td>
+</tr>
+<tr>
+<td>glm5</td>
+<td>GLM-5</td>
+<td>H200, B200, GB200 NVL72, B300, GB300 NVL72</td>
+<td>chat</td>
+<td style="text-align: right;">110</td>
+<td>2026-07-16</td>
+</tr>
+<tr>
+<td>glm5.1</td>
+<td>GLM-5.1</td>
+<td>B200, GB200 NVL72, GB300 NVL72</td>
+<td>agentic and chat</td>
+<td style="text-align: right;">18</td>
+<td>2026-09-14</td>
+</tr>
+<tr>
+<td>glm5.2</td>
+<td>GLM-5.2</td>
+<td>B200, GB200 NVL72, B300, GB300 NVL72</td>
+<td>agentic</td>
+<td style="text-align: right;">68</td>
+<td>2026-12-07</td>
+</tr>
+<tr>
+<td>glm5.3</td>
+<td>GLM-5.3</td>
+<td>B300, GB300 NVL72</td>
+<td>agentic</td>
+<td style="text-align: right;">19</td>
+<td>2026-12-03</td>
+</tr>
+<tr>
+<td>glm5.3flash</td>
+<td>GLM-5.3 Flash</td>
+<td>H100, H200, B200, GB200 NVL72, B300, GB300 NVL72</td>
+<td>agentic</td>
+<td style="text-align: right;">95</td>
+<td>2026-12-08</td>
+</tr>
+<tr>
+<td>gptoss120b</td>
+<td>gpt-oss-120b</td>
+<td>H100, H200, B200, GB200 NVL72</td>
+<td>chat</td>
+<td style="text-align: right;">96</td>
+<td>2026-05-31</td>
+</tr>
+<tr>
+<td>kimik2.5</td>
+<td>Kimi K2.5</td>
+<td>H200, B200, GB200 NVL72, B300, GB300 NVL72</td>
+<td>chat</td>
+<td style="text-align: right;">116</td>
+<td>2026-08-07</td>
+</tr>
+<tr>
+<td>kimik2.6</td>
+<td>Kimi K2.6</td>
+<td>B200</td>
+<td>chat</td>
+<td style="text-align: right;">3</td>
+<td>2026-07-31</td>
+</tr>
+<tr>
+<td>kimik3</td>
+<td>Kimi K3</td>
+<td>H200, B200, GB200 NVL72, B300, GB300 NVL72</td>
+<td>agentic</td>
+<td style="text-align: right;">55</td>
+<td>2026-10-27</td>
+</tr>
+<tr>
+<td>kimik3.1</td>
+<td>Kimi K3.1 Pro</td>
+<td>B200, GB200 NVL72, B300, GB300 NVL72</td>
+<td>agentic</td>
+<td style="text-align: right;">104</td>
+<td>2026-12-06</td>
+</tr>
+<tr>
+<td>llama70b</td>
+<td>Llama 3.3 70B</td>
+<td>H100, H200, B200</td>
+<td>chat</td>
+<td style="text-align: right;">140</td>
+<td>2025-10-29</td>
+</tr>
+<tr>
+<td>minimaxm2.5</td>
+<td>MiniMax M2.5</td>
+<td>H100, H200, B200, GB200 NVL72, B300, GB300 NVL72</td>
+<td>chat</td>
+<td style="text-align: right;">135</td>
+<td>2026-06-13</td>
+</tr>
+<tr>
+<td>minimaxm3</td>
+<td>MiniMax M3</td>
+<td>H100, H200, B200, GB200 NVL72, B300, GB300 NVL72</td>
+<td>agentic and chat</td>
+<td style="text-align: right;">377</td>
+<td>2026-10-27</td>
+</tr>
+<tr>
+<td>minimaxm31flash</td>
+<td>MiniMax M3.1 Flash</td>
+<td>H100, H200, B200, GB200 NVL72, B300, GB300 NVL72</td>
+<td>agentic</td>
+<td style="text-align: right;">183</td>
+<td>2026-12-04</td>
+</tr>
+<tr>
+<td>musespark</td>
+<td>Muse Spark Open</td>
+<td>H200, B200, GB200 NVL72, B300, GB300 NVL72</td>
+<td>agentic</td>
+<td style="text-align: right;">70</td>
+<td>2026-12-07</td>
+</tr>
+<tr>
+<td>qwen3.5</td>
+<td>Qwen3.5 397B</td>
+<td>H100, H200, B200, GB200 NVL72, B300, GB300 NVL72</td>
+<td>agentic and chat</td>
+<td style="text-align: right;">374</td>
+<td>2026-11-28</td>
+</tr>
+<tr>
+<td>qwen3.8next</td>
+<td>Qwen3.8 Flash</td>
+<td>H100, H200, B200, B300, GB300 NVL72</td>
+<td>agentic</td>
+<td style="text-align: right;">69</td>
+<td>2026-12-07</td>
+</tr>
+</tbody>
+</table></div>
+<h3>GPU rental prices</h3>
+<p>Published prices only; see <a href="#rental">GPU rental prices</a> below for the rules and <a href="rental-prices.html">every row with its source</a>. In short: the SAVRN AI index pages for the six GPUs were downloaded and their tables parsed (478 table rows; SAVRN publishes its datasets under CC BY 4.0, see its <a href="https://savrn.com/data-catalog">data catalog</a>); the Impossible Cloud offers feed gave 50 offers; and 407 rows were transcribed from provider pricing pages, price APIs, broker rate cards and other trackers by Claude and its research subagents. Merging duplicates left 531 rows.</p>
+<h2 id="files">Data files</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it holds</th>
+<th>Built from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="data/models.json">data/models.json</a></td>
+<td>150 models, each with its provider endpoints: list prices, traffic, realized prices, cache-hit rate, speed, uptime, routing weight</td>
+<td>OpenRouter, Hugging Face</td>
+</tr>
+<tr>
+<td><a href="data/bench.json">data/bench.json</a></td>
+<td>111 groups of benchmark operating points by model key, GPU and traffic shape</td>
+<td>InferenceX</td>
+</tr>
+<tr>
+<td><a href="data/quotes.json">data/quotes.json</a></td>
+<td>531 GPU rental price rows, each with its source link, date and whether it is counted</td>
+<td>SAVRN, provider pages and feeds, brokers</td>
+</tr>
+<tr>
+<td><a href="data/meta.json">data/meta.json</a></td>
+<td>Snapshot times, GPU definitions, the fitted scaling law and the fitted share model</td>
+<td>derived</td>
+</tr>
+<tr>
+<td><a href="data/sources.json">data/sources.json</a></td>
+<td>This page's source list in machine-readable form</td>
+<td>written with these notes</td>
+</tr>
+<tr>
+<td><a href="data/README.md">data/README.md</a></td>
+<td>Data dictionary: every field in the files above</td>
+<td>written with these notes</td>
+</tr>
+</tbody>
+</table></div>
+<p>The page fetches nothing else. All figures it shows are computed in the browser from the first four files.</p>
+<h2 id="method">Method</h2>
+<p>The chain is: tokens per second per GPU × price per token = what a busy GPU earns; your share × the model's traffic ÷ capacity = how busy it is; earnings × fill − the GPU bill = margin.</p>
+<h3>1. Does the model fit</h3>
+<ul>
+<li>Weights in GB are taken as the smaller of the published file size and parameters × GB per billion parameters: 0.55 at FP4, 1.05 at FP8, 2.05 at 16-bit.</li>
+<li>A replica is the smallest of 1, 2, 4, 8 or 16 GPUs (HGX systems) or 1, 2, 4, 8, 16, 32, 64 or 72 GPUs (NVL72 racks) whose memory holds the weights with 25% of memory left free for the KV cache. That share is a setting.</li>
+<li>GPU memory per GPU as entered: B300 288 GB, GB300 NVL72 288 GB, B200 180 GB, GB200 NVL72 186 GB, H200 141 GB, H100 80 GB.</li>
+<li>Where a benchmark of the model on the same GPU exists, the replica is the setup the benchmark ran, with no memory arithmetic. H100 and H200 are sized at FP8 when there is no benchmark.</li>
+</ul>
+<h3>2. Throughput</h3>
+<ul>
+<li>A benchmark run is dropped when its median time to first token is over 5 seconds. For each model, GPU and traffic shape the runs that are not beaten on every axis (speed per user, output per GPU, GPUs per replica, precision) are kept.</li>
+<li>The operating point used is the highest-output run whose speed per user meets the floor. The default floor is the model's median speed on OpenRouter, held between 20 and 150 tokens per second.</li>
+<li>Traffic shape is chosen per model: agentic when its market cache-hit rate is 60% or more, chat otherwise. It can be forced.</li>
+<li>Where the throughput figure comes from, in order of preference:<ol>
+<li><strong>Measured</strong>: a run of this model on this GPU. A run of a same-architecture checkpoint is labelled <strong>sibling run</strong>.</li>
+<li><strong>Scaled</strong>: a run on this GPU in a larger single-node setup, reused per GPU; or a run of the same model on another GPU, multiplied by the ratio of the two GPUs' constants in the scaling law below (and by 0.61 when FP8 is required but the run was FP4).</li>
+<li><strong>Estimate</strong>: the scaling law, for models with no run at all.</li>
+</ol>
+</li>
+<li><strong>Scaling law.</strong> Fitted by least squares in logs to the best run of each benchmarked model on each GPU: output tokens per second per GPU = constant for the GPU × (active parameters in billions)^a × (total parameters in billions)^b.</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Traffic shape</th>
+<th style="text-align: right;">a (active)</th>
+<th style="text-align: right;">b (total)</th>
+<th style="text-align: right;">Points</th>
+<th style="text-align: right;">Models</th>
+<th style="text-align: right;">Typical error</th>
+<th style="text-align: right;">Worst error</th>
+<th style="text-align: right;">Input tokens per output token</th>
+<th style="text-align: right;">Cache-hit rate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agentic coding</td>
+<td style="text-align: right;">-1.028</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">58</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">×2</td>
+<td style="text-align: right;">×5.7</td>
+<td style="text-align: right;">133.2</td>
+<td style="text-align: right;">96%</td>
+</tr>
+<tr>
+<td>Chat 8k in, 1k out</td>
+<td style="text-align: right;">-0.618</td>
+<td style="text-align: right;">-0.475</td>
+<td style="text-align: right;">47</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">×1.54</td>
+<td style="text-align: right;">×2.9</td>
+<td style="text-align: right;">8.0</td>
+<td style="text-align: right;">0.0%</td>
+</tr>
+</tbody>
+</table></div>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Constant by GPU</th>
+<th style="text-align: right;">H100</th>
+<th style="text-align: right;">H200</th>
+<th style="text-align: right;">B200</th>
+<th style="text-align: right;">GB200 NVL72</th>
+<th style="text-align: right;">B300</th>
+<th style="text-align: right;">GB300 NVL72</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agentic coding</td>
+<td style="text-align: right;">841</td>
+<td style="text-align: right;">2,756</td>
+<td style="text-align: right;">10,250</td>
+<td style="text-align: right;">16,050</td>
+<td style="text-align: right;">15,730</td>
+<td style="text-align: right;">28,150</td>
+</tr>
+<tr>
+<td>Chat</td>
+<td style="text-align: right;">18,180</td>
+<td style="text-align: right;">22,650</td>
+<td style="text-align: right;">114,900</td>
+<td style="text-align: right;">149,500</td>
+<td style="text-align: right;">113,900</td>
+<td style="text-align: right;">257,300</td>
+</tr>
+</tbody>
+</table></div>
+<p>An estimate is good to about a factor of two (agentic) or one and a half (chat). NVL72 racks ordered in fewer than 32 GPUs use the constant of the matching HGX system.</p>
+<h3>3. Selling price</h3>
+<ul>
+<li>A fresh input token is billed at the input price, a cached one at the cache-read price (the input price where a provider has none), an output token at the output price.</li>
+<li>The price level is a setting: the average of list prices weighted by the tokens each provider served (default), the median provider, the cheapest active provider, or one named provider's own prices. Median and cheapest look only at healthy standard-tier endpoints.</li>
+</ul>
+<h3>4. What a GPU earns when busy</h3>
+<p>Dollars per GPU-hour = 0.0036 × (fresh input tokens/s × input price + cached input tokens/s × cache price + output tokens/s × output price), with prices in dollars per million tokens and rates per GPU from the benchmark. A slider scales benchmark throughput down for deployments that do not reach it.</p>
+<h3>5. How full the GPUs run</h3>
+<p>Four ways to set demand:</p>
+<ul>
+<li><strong>Estimated from your price and speed</strong> (default): the share model in the next section, times the tokens on the model's standard-tier endpoints.</li>
+<li><strong>A fixed share</strong>: one percentage of every model's OpenRouter tokens. This was the only option before the share model and its default was 3%.</li>
+<li><strong>Match a provider</strong>: the tokens a named provider actually served on each model, at its prices.</li>
+<li><strong>Fixed utilisation</strong> or <strong>sold out</strong>: every GPU sells a set share of its benchmark capacity, wherever the demand comes from.</li>
+</ul>
+<p>For each model the number of replicas is the one that maximises margin: a replica is added only while the extra demand it serves pays for its GPUs. A model is called a thin market, and left out of the plan, when all of its OpenRouter traffic would not fill one replica.</p>
+<h3>6. Best use of the GPUs</h3>
+<p>The mix shown is the set of replicas across models that earns the most revenue from the GPU count, found exactly (a 0/1 knapsack over replicas). The GPUs count as already paid for, so a replica is kept even if it earns less than its GPUs cost; the page flags those and shows what renting only the paying GPUs would leave.</p>
+<h3>7. What providers serve and earn</h3>
+<ul>
+<li>Revenue per provider and model = tokens per day × ((1 − f) × realized input price + f × realized output price), where f is the share of tokens that are output.</li>
+<li>OpenRouter does not publish the split between input and output tokens per provider. f is assumed: 1 ÷ (9 + 130 × h³), where h is the model's cache-hit rate. That gives 8 input tokens per output token with no caching (the chat benchmark) and about 120 at a 96% hit rate (the agentic benchmark). It is an interpolation, not a measurement, and is the main reason provider revenue is quoted as good to about ±40%.</li>
+<li>GPUs needed = tokens ÷ what one GPU of the selected type serves in a day at benchmark throughput, running full.</li>
+</ul>
+<h2 id="share">How your share of traffic is estimated</h2>
+<p><strong>The question.</strong> If you list a model at a given price and serve it at a given speed, what share of that model's OpenRouter tokens should you expect? The first version of the calculator assumed a flat 3% of every model. It now estimates the share per model.</p>
+<p><strong>What OpenRouter says about routing.</strong> Its documentation (<a href="https://openrouter.ai/docs/guides/routing/provider-selection">provider selection</a>, <a href="https://openrouter.ai/docs/guides/providers/traffic-routing">traffic routing for providers</a>) describes the default as a weighted random choice per request. Each endpoint's weight depends on its effective price (what buyers actually paid, cache discounts included, over the last 30 minutes), its speed, its time to first token, its error rate, how often it returns rate-limit errors, and whether its tool calls come back well formed. Endpoints close to the best get most of the traffic, the share falls quickly beyond that, and every endpoint keeps a little. Requests where the buyer has fixed a provider order, an allow or ignore list, a sort, or a bring-your-own key bypass this. The formula itself is not published.</p>
+<p><strong>The model.</strong> Since the formula is not published, one was fitted to how tokens actually split between providers on 8 December 2026. For each model, each healthy standard-tier endpoint gets a weight:</p>
+<pre><code>weight = exp( bp × ln(effective price) + bs × ln(speed ÷ the model's median speed)
+              + ba × [run by the model's author] + bd × (points of downtime in the last day)
+              + effect of the provider )
+share  = weight ÷ sum of weights over the model's endpoints
+</code></pre>
+<ul>
+<li>Effective price is dollars per million tokens at the model's market mix: (1 − f) × realized input price + f × realized output price, with f as in Method 7. Endpoints with no traffic use list prices at the model's cache-hit rate.</li>
+<li>Speed is the median throughput OpenRouter reports for the endpoint. Downtime is 100 minus its uptime over the last day, capped at 10 points.</li>
+<li>"Run by the model's author" marks first-party endpoints (for example Moonshot AI serving Kimi). Where the provider's name differs from the author's, the pairing is listed in <code>meta.json</code> under share.authorCloud.</li>
+<li>The provider effect is one number per provider, shared across all the models it serves, shrunk towards zero (a ridge penalty of 0.3).</li>
+<li>It is fitted by maximum likelihood on token shares (a conditional logit) over the 74 models that have at least two such endpoints and some traffic: 583 endpoints, 64 providers.</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Coefficient</th>
+<th style="text-align: right;">Fitted value</th>
+<th style="text-align: right;">90% interval (models resampled)</th>
+<th>In words</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>bp, price</td>
+<td style="text-align: right;">−1.17</td>
+<td style="text-align: right;">−1.43 to −0.97</td>
+<td>a provider 10% dearer than another gets about 11% less traffic</td>
+</tr>
+<tr>
+<td>bs, speed</td>
+<td style="text-align: right;">0.58</td>
+<td style="text-align: right;">0.42 to 0.80</td>
+<td>a provider twice as fast gets about 49% more</td>
+</tr>
+<tr>
+<td>ba, author-run</td>
+<td style="text-align: right;">1.01</td>
+<td style="text-align: right;">0.63 to 1.36</td>
+<td>the model author's own endpoint gets about 2.7× the weight</td>
+</tr>
+<tr>
+<td>bd, downtime</td>
+<td style="text-align: right;">−0.16</td>
+<td style="text-align: right;">−0.30 to −0.12</td>
+<td>each point of downtime costs about 15% of traffic</td>
+</tr>
+</tbody>
+</table></div>
+<p>Provider effects run from ×2.8 to ×0.3 relative to the middle provider; all 64 are in <code>meta.json</code> under share.fe, keyed by the provider names OpenRouter uses. They absorb whatever the model cannot see about a provider (traffic pinned to it by buyers, capacity, regions, features), so they are not a quality score.</p>
+<p><strong>Your share.</strong> You are added to each model as one more endpoint: weight = k × exp(bp × ln(your effective price) + bs × ln(your speed ÷ median) + the middle provider's effect), share = your weight ÷ (your weight + everyone else's).</p>
+<ul>
+<li>Your effective price is your chosen price level at the model's cache-hit rate. Your speed is the benchmark's speed per user at the chosen operating point (the speed floor for models with no benchmark), times the throughput slider.</li>
+<li>Speed only counts between 0.48× and 1.6× the model's median, which is the range the middle 80% of real listings fall in. Benchmark speed is not measured the way OpenRouter measures speed, and some benchmark runs are several times faster than the middle provider; crediting that in full would read the fit outside its data.</li>
+<li>k is your standing. The fit cannot know how a newcomer will do, so k is set from how real providers do against the model's prediction (below): <strong>cautious</strong> k = 0.263 (a quarter of real listings do worse), <strong>typical</strong> k = 0.674 (the middle), <strong>strong</strong> k = 1.56 (a quarter do better).</li>
+<li>The share applies to the tokens on the model's standard-tier endpoints. Priority and flex tiers, free variants and private endpoints are left out.</li>
+</ul>
+<p><strong>How well it predicts.</strong> Each of the 544 real, non-author listings was treated in turn as a newcomer of unknown standing, with the model fitted only on other models (ten folds). The prediction was then compared with the share that listing actually had.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th style="text-align: right;">Typical error</th>
+<th style="text-align: right;">Within a factor of 2</th>
+<th style="text-align: right;">Within a factor of 3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>This model, typical standing</td>
+<td style="text-align: right;">×2.18</td>
+<td style="text-align: right;">45%</td>
+<td style="text-align: right;">65%</td>
+</tr>
+<tr>
+<td>Equal split between the providers</td>
+<td style="text-align: right;">×2.72</td>
+<td style="text-align: right;">34%</td>
+<td style="text-align: right;">55%</td>
+</tr>
+<tr>
+<td>A flat 3% of every model</td>
+<td style="text-align: right;">×3.88</td>
+<td style="text-align: right;">30%</td>
+<td style="text-align: right;">43%</td>
+</tr>
+</tbody>
+</table></div>
+<p>So the model is better than either rule of thumb and still rough: about a third of the time it is off by more than a factor of three. Treat the cautious and strong settings as the honest range, not the typical figure as a forecast.</p>
+<p><strong>What it predicts for a newcomer</strong> at market-average prices, on the 15 busiest models (8 × B300, default settings):</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th style="text-align: right;">Standard-tier providers now</th>
+<th style="text-align: right;">Tokens per day they split</th>
+<th style="text-align: right;">Cautious</th>
+<th style="text-align: right;">Typical</th>
+<th style="text-align: right;">Strong</th>
+<th style="text-align: right;">Your effective price, $/M</th>
+<th style="text-align: right;">Their middle price, $/M</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DeepSeek V4.1 Flash 1017</td>
+<td style="text-align: right;">46</td>
+<td style="text-align: right;">8.85T</td>
+<td style="text-align: right;">0.6%</td>
+<td style="text-align: right;"><strong>1.6%</strong></td>
+<td style="text-align: right;">3.7%</td>
+<td style="text-align: right;">$0.015</td>
+<td style="text-align: right;">$0.021</td>
+</tr>
+<tr>
+<td>GLM 5.3 Flash</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">2.46T</td>
+<td style="text-align: right;">0.9%</td>
+<td style="text-align: right;"><strong>2.3%</strong></td>
+<td style="text-align: right;">5.2%</td>
+<td style="text-align: right;">$0.045</td>
+<td style="text-align: right;">$0.048</td>
+</tr>
+<tr>
+<td>Hy4 flash</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">1.67T</td>
+<td style="text-align: right;">2.6%</td>
+<td style="text-align: right;"><strong>6.5%</strong></td>
+<td style="text-align: right;">14%</td>
+<td style="text-align: right;">$0.010</td>
+<td style="text-align: right;">$0.009</td>
+</tr>
+<tr>
+<td>DeepSeek V4.1 Flash</td>
+<td style="text-align: right;">29</td>
+<td style="text-align: right;">1.49T</td>
+<td style="text-align: right;">0.9%</td>
+<td style="text-align: right;"><strong>2.4%</strong></td>
+<td style="text-align: right;">5.4%</td>
+<td style="text-align: right;">$0.027</td>
+<td style="text-align: right;">$0.031</td>
+</tr>
+<tr>
+<td>Kimi K3.1 Pro</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">990B</td>
+<td style="text-align: right;">1.0%</td>
+<td style="text-align: right;"><strong>2.6%</strong></td>
+<td style="text-align: right;">5.7%</td>
+<td style="text-align: right;">$0.443</td>
+<td style="text-align: right;">$0.468</td>
+</tr>
+<tr>
+<td>Amazon Ergo</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">597B</td>
+<td style="text-align: right;">2.0%</td>
+<td style="text-align: right;"><strong>4.9%</strong></td>
+<td style="text-align: right;">11%</td>
+<td style="text-align: right;">$0.116</td>
+<td style="text-align: right;">$0.141</td>
+</tr>
+<tr>
+<td>MiniMax M3.1 Flash</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">545B</td>
+<td style="text-align: right;">1.6%</td>
+<td style="text-align: right;"><strong>4.0%</strong></td>
+<td style="text-align: right;">8.8%</td>
+<td style="text-align: right;">$0.034</td>
+<td style="text-align: right;">$0.054</td>
+</tr>
+<tr>
+<td>GLM 5.3</td>
+<td style="text-align: right;">40</td>
+<td style="text-align: right;">396B</td>
+<td style="text-align: right;">0.7%</td>
+<td style="text-align: right;"><strong>1.8%</strong></td>
+<td style="text-align: right;">4.0%</td>
+<td style="text-align: right;">$0.210</td>
+<td style="text-align: right;">$0.268</td>
+</tr>
+<tr>
+<td>GLM 5.4</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">328B</td>
+<td style="text-align: right;">3.3%</td>
+<td style="text-align: right;"><strong>8.0%</strong></td>
+<td style="text-align: right;">17%</td>
+<td style="text-align: right;">$0.373</td>
+<td style="text-align: right;">$0.387</td>
+</tr>
+<tr>
+<td>Hy4</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">297B</td>
+<td style="text-align: right;">4.6%</td>
+<td style="text-align: right;"><strong>11%</strong></td>
+<td style="text-align: right;">22%</td>
+<td style="text-align: right;">$0.072</td>
+<td style="text-align: right;">$0.088</td>
+</tr>
+<tr>
+<td>DeepSeek V4 Flash 0731</td>
+<td style="text-align: right;">19</td>
+<td style="text-align: right;">289B</td>
+<td style="text-align: right;">1.4%</td>
+<td style="text-align: right;"><strong>3.6%</strong></td>
+<td style="text-align: right;">7.9%</td>
+<td style="text-align: right;">$0.060</td>
+<td style="text-align: right;">$0.072</td>
+</tr>
+<tr>
+<td>MiMo-V2.6-Flash</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">248B</td>
+<td style="text-align: right;">4.2%</td>
+<td style="text-align: right;"><strong>10%</strong></td>
+<td style="text-align: right;">21%</td>
+<td style="text-align: right;">$0.019</td>
+<td style="text-align: right;">$0.036</td>
+</tr>
+<tr>
+<td>DeepSeek V4 Flash 0423</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">216B</td>
+<td style="text-align: right;">3.2%</td>
+<td style="text-align: right;"><strong>7.9%</strong></td>
+<td style="text-align: right;">17%</td>
+<td style="text-align: right;">$0.048</td>
+<td style="text-align: right;">$0.072</td>
+</tr>
+<tr>
+<td>Inkling 2 Small</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">164B</td>
+<td style="text-align: right;">3.3%</td>
+<td style="text-align: right;"><strong>8.0%</strong></td>
+<td style="text-align: right;">17%</td>
+<td style="text-align: right;">$0.042</td>
+<td style="text-align: right;">$0.050</td>
+</tr>
+<tr>
+<td>Qwen4 35B A3B</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">153B</td>
+<td style="text-align: right;">3.9%</td>
+<td style="text-align: right;"><strong>9.5%</strong></td>
+<td style="text-align: right;">20%</td>
+<td style="text-align: right;">$0.015</td>
+<td style="text-align: right;">$0.016</td>
+</tr>
+</tbody>
+</table></div>
+<p>Across all 150 models the typical share runs from 10% (lower quartile) to 29% (upper quartile), median 21%, because most models have only a handful of providers. Weighted by traffic the average is 3.5%: the old flat 3% was about right on average and wrong model by model, too high on the crowded models and too low on the rest.</p>
+<p><strong>Limits of the share model.</strong></p>
+<ul>
+<li>One day. It is fitted to a single partial UTC day of traffic. Shares move from day to day, and the fit has not been tested on another day.</li>
+<li>It describes providers that are already listed and running. Getting accepted, being added to a model and ramping up are not modelled.</li>
+<li>It is observational. Effective price is partly a result of traffic (endpoints that attract cache-heavy sessions look cheaper), so the price coefficient mixes cause and effect. With list prices in place of effective prices the fitted price coefficient is weaker (about −0.8 in an exploratory fit) and the fit is worse.</li>
+<li>It cannot see what pins traffic to particular providers: provider lists and sorts set by buyers, bring-your-own keys, data-retention requirements, regions, tool-calling quality. Those end up in the provider effects and in the spread between cautious and strong.</li>
+<li>76 of the 150 models have a single standard-tier provider today. For those the split rests on how traffic divides in models with two or three providers (0.5% of all tokens are on single-provider models).</li>
+<li>A newcomer is assumed to take traffic from every current provider in proportion to its share.</li>
+<li>In exploratory fits precision (FP4 against FP8) showed no clear effect on share, supporting tools and offering the full context window each helped a little, and the effect of cache pricing was unstable. None of these is in the model, so the calculator does not reward or penalise them.</li>
+</ul>
+<h2 id="rental">GPU rental prices</h2>
+<p>Every row is one published offer: provider, offer, contract length, US dollars per GPU-hour, the smallest order it is published for, where it is published, when it was last seen, and how it was read. Node, instance and rack prices are divided by their GPU count. The same price seen by several reads is one row. <a href="rental-prices.html">All 531 rows</a>.</p>
+<p><strong>How rows were read</strong>, most trusted first:</p>
+<ol>
+<li>A provider's own machine-readable offers feed (Impossible Cloud, 47 rows after merging; the feed was stamped 7 November 2026 when it was read).</li>
+<li>A provider page or price API read directly on 8 December 2026. The first reads were done by research subagents and were lossy in places, so the pages the typical prices lean on were read a second time by Claude; that second read caught offers the first had missed (Civo's term prices, DigitalOcean's 12-month B300 price).</li>
+<li>The SAVRN table, when its own last check found the price on the provider's page or in a feed.</li>
+<li>Other price trackers.</li>
+</ol>
+<p><strong>Which rows count.</strong> A row feeds the typical price only if it has a price, sits in one of the contract buckets below, and none of the following applies. Rows that do not count stay in the file with the reason.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Reason a priced row is left out</th>
+<th style="text-align: right;">Rows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>not seen on the provider page lately</td>
+<td style="text-align: right;">62</td>
+</tr>
+<tr>
+<td>no longer on the provider's page</td>
+<td style="text-align: right;">29</td>
+</tr>
+<tr>
+<td>superseded by a newer read of the provider's page</td>
+<td style="text-align: right;">19</td>
+</tr>
+<tr>
+<td>the tracker saw a different price at its last check</td>
+<td style="text-align: right;">18</td>
+</tr>
+<tr>
+<td>a "from" price</td>
+<td style="text-align: right;">12</td>
+</tr>
+<tr>
+<td>reported by another tracker; not confirmed on the provider's page</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr>
+<td>managed inference, not a GPU you can rent</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr>
+<td>PCIe card, not the SXM/HGX part</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr>
+<td>not verified</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr>
+<td>a contract disclosed in a filing, not an open offer</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr>
+<td>sold out</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td>an estimate, not an offer</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr>
+<td>read from a page copy more than three weeks old</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>a tracker's own discount arithmetic</td>
+<td style="text-align: right;">2</td>
+</tr>
+</tbody>
+</table></div>
+<p>That leaves 284 counted rows of 480 priced: 196 confirmed by a direct read of the provider's page or feed, 88 resting on the tracker table alone. 51 more rows have no public price (sold on request).</p>
+<p><strong>Contract buckets.</strong> Spot (including offers that can be preempted by default), on demand, weeks to 6 months, 1 year, 2 years, 3 years, 4 to 5 years, and "reserved, length not published" (listed in the rental table, not used in the contract comparison).</p>
+<p><strong>Typical price</strong> for an order of N GPUs at a contract length: take the counted rows whose smallest order is N or less; keep each provider's lowest; take the median across providers, leaving out hyperscalers and peer-to-peer marketplaces unless nothing else is published (spot uses everyone). Block offers are taken to be sold whole. The range shown is every counted price open to that order.</p>
+<p><strong>Commitment</strong> in the contract table is price × GPUs × every hour of the term (8,760 hours a year; 5 years for the 4-to-5-year bucket). Margin at each contract length reruns the whole calculation at that price with today's token revenue held flat.</p>
+<h2 id="checks">Checks that were run</h2>
+<ul>
+<li><strong>Two implementations.</strong> The calculation exists twice: the JavaScript in the page and an independent Python version. For 48 settings covering every GPU, demand mode and price level, 163,536 values (per-model throughput, prices, share, demand, revenue, margin, the mix, provider totals) were compared: 0 mismatches.</li>
+<li><strong>These notes are generated.</strong> Every number on this page is computed from the data files by that Python version when the notes are built, so the notes cannot drift from the calculator.</li>
+<li><strong>Contract prices.</strong> The typical price the page shows for every GPU, order size and contract length (216 values) was read from the rendered page and compared with the Python version on 8 December 2026: all equal.</li>
+<li><strong>Share model.</strong> The optimiser was checked against an independent one (same coefficients to five decimals), and every endpoint weight in <code>models.json</code> can be recomputed from the published fields.</li>
+<li><strong>Not checked.</strong> Hand-entered model sizes; rental rows that rest on the tracker alone; the traffic extrapolation against a full day (an earlier spot check against OpenRouter's daily totals for the top models put it within about ±40%, and is not part of the build).</li>
+</ul>
+<h2 id="results">Results at the snapshot</h2>
+<h3>Margin by GPU and contract length</h3>
+<p>The default order for each GPU at the typical published price for each contract length, with market-average token prices and a typical share. "–" means no published price is open to that order size.</p>
+<p><strong>8 × B300</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Contract</th>
+<th style="text-align: right;">Typical price per GPU-hour</th>
+<th style="text-align: right;">Published range</th>
+<th style="text-align: right;">Based on</th>
+<th style="text-align: right;">GPU bill per day</th>
+<th style="text-align: right;">Margin per day</th>
+<th style="text-align: right;">You commit to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spot</td>
+<td style="text-align: right;">$6.17</td>
+<td style="text-align: right;">$5.40 to $8.99</td>
+<td style="text-align: right;">9 prices, 7 providers</td>
+<td style="text-align: right;">$1,185</td>
+<td style="text-align: right;">$4,373</td>
+<td style="text-align: right;">nothing</td>
+</tr>
+<tr>
+<td>On demand</td>
+<td style="text-align: right;">$9.95</td>
+<td style="text-align: right;">$6.94 to $18.80</td>
+<td style="text-align: right;">17 prices, 10 providers</td>
+<td style="text-align: right;">$1,910</td>
+<td style="text-align: right;">$3,647</td>
+<td style="text-align: right;">nothing</td>
+</tr>
+<tr>
+<td>Weeks to 6 months</td>
+<td style="text-align: right;">$9.89</td>
+<td style="text-align: right;">$7.80 to $16.15</td>
+<td style="text-align: right;">5 prices, 3 providers</td>
+<td style="text-align: right;">$1,899</td>
+<td style="text-align: right;">$3,659</td>
+<td style="text-align: right;">nothing</td>
+</tr>
+<tr>
+<td>1 year</td>
+<td style="text-align: right;">$7.88</td>
+<td style="text-align: right;">$6.49 to $12.74</td>
+<td style="text-align: right;">6 prices, 5 providers</td>
+<td style="text-align: right;">$1,513</td>
+<td style="text-align: right;">$4,045</td>
+<td style="text-align: right;">$552,230</td>
+</tr>
+<tr>
+<td>2 years</td>
+<td style="text-align: right;">$7.65</td>
+<td style="text-align: right;">$5.99 to $10.39</td>
+<td style="text-align: right;">4 prices, 4 providers</td>
+<td style="text-align: right;">$1,469</td>
+<td style="text-align: right;">$4,089</td>
+<td style="text-align: right;">$1.07M</td>
+</tr>
+<tr>
+<td>3 years</td>
+<td style="text-align: right;">$7.19</td>
+<td style="text-align: right;">$5.49 to $8.88</td>
+<td style="text-align: right;">2 prices, 2 providers</td>
+<td style="text-align: right;">$1,380</td>
+<td style="text-align: right;">$4,177</td>
+<td style="text-align: right;">$1.51M</td>
+</tr>
+<tr>
+<td>4 to 5 years</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">from 64 GPUs: $4.32 at Impossible Cloud</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>72 × GB300 NVL72</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Contract</th>
+<th style="text-align: right;">Typical price per GPU-hour</th>
+<th style="text-align: right;">Published range</th>
+<th style="text-align: right;">Based on</th>
+<th style="text-align: right;">GPU bill per day</th>
+<th style="text-align: right;">Margin per day</th>
+<th style="text-align: right;">You commit to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spot</td>
+<td style="text-align: right;">$7.96</td>
+<td style="text-align: right;">one price</td>
+<td style="text-align: right;">1 price, 1 provider</td>
+<td style="text-align: right;">$13,755</td>
+<td style="text-align: right;">$12,420</td>
+<td style="text-align: right;">nothing</td>
+</tr>
+<tr>
+<td>On demand</td>
+<td style="text-align: right;">$15.93</td>
+<td style="text-align: right;">one price</td>
+<td style="text-align: right;">1 price, 1 provider</td>
+<td style="text-align: right;">$27,527</td>
+<td style="text-align: right;">−$1,352</td>
+<td style="text-align: right;">nothing</td>
+</tr>
+<tr>
+<td>Weeks to 6 months</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">none published</td>
+</tr>
+<tr>
+<td>1 year</td>
+<td style="text-align: right;">$14.66</td>
+<td style="text-align: right;">one price</td>
+<td style="text-align: right;">1 price, 1 provider</td>
+<td style="text-align: right;">$25,332</td>
+<td style="text-align: right;">$843</td>
+<td style="text-align: right;">$9.25M</td>
+</tr>
+<tr>
+<td>2 years</td>
+<td style="text-align: right;">$11.95</td>
+<td style="text-align: right;">one price</td>
+<td style="text-align: right;">1 price, 1 provider</td>
+<td style="text-align: right;">$20,650</td>
+<td style="text-align: right;">$5,526</td>
+<td style="text-align: right;">$15.07M</td>
+</tr>
+<tr>
+<td>3 years</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">from 2160 GPUs: $6.25 at Astra Intellectus</td>
+</tr>
+<tr>
+<td>4 to 5 years</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">none published</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>8 × B200</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Contract</th>
+<th style="text-align: right;">Typical price per GPU-hour</th>
+<th style="text-align: right;">Published range</th>
+<th style="text-align: right;">Based on</th>
+<th style="text-align: right;">GPU bill per day</th>
+<th style="text-align: right;">Margin per day</th>
+<th style="text-align: right;">You commit to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spot</td>
+<td style="text-align: right;">$5.12</td>
+<td style="text-align: right;">$4.23 to $9.46</td>
+<td style="text-align: right;">10 prices, 8 providers</td>
+<td style="text-align: right;">$983</td>
+<td style="text-align: right;">$1,777</td>
+<td style="text-align: right;">nothing</td>
+</tr>
+<tr>
+<td>On demand</td>
+<td style="text-align: right;">$8.25</td>
+<td style="text-align: right;">$5.50 to $14.38</td>
+<td style="text-align: right;">17 prices, 12 providers</td>
+<td style="text-align: right;">$1,584</td>
+<td style="text-align: right;">$1,176</td>
+<td style="text-align: right;">nothing</td>
+</tr>
+<tr>
+<td>Weeks to 6 months</td>
+<td style="text-align: right;">$7.10</td>
+<td style="text-align: right;">$6.20 to $14.21</td>
+<td style="text-align: right;">6 prices, 2 providers</td>
+<td style="text-align: right;">$1,363</td>
+<td style="text-align: right;">$1,397</td>
+<td style="text-align: right;">nothing</td>
+</tr>
+<tr>
+<td>1 year</td>
+<td style="text-align: right;">$5.35</td>
+<td style="text-align: right;">$4.21 to $11.12</td>
+<td style="text-align: right;">6 prices, 4 providers</td>
+<td style="text-align: right;">$1,027</td>
+<td style="text-align: right;">$1,733</td>
+<td style="text-align: right;">$374,928</td>
+</tr>
+<tr>
+<td>2 years</td>
+<td style="text-align: right;">$5.70</td>
+<td style="text-align: right;">$3.99 to $7.83</td>
+<td style="text-align: right;">3 prices, 3 providers</td>
+<td style="text-align: right;">$1,094</td>
+<td style="text-align: right;">$1,666</td>
+<td style="text-align: right;">$798,912</td>
+</tr>
+<tr>
+<td>3 years</td>
+<td style="text-align: right;">$4.64</td>
+<td style="text-align: right;">$3.79 to $7.09</td>
+<td style="text-align: right;">3 prices, 2 providers</td>
+<td style="text-align: right;">$891</td>
+<td style="text-align: right;">$1,869</td>
+<td style="text-align: right;">$975,514</td>
+</tr>
+<tr>
+<td>4 to 5 years</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">from 16 GPUs: $3.70 at GPU Rentals</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>72 × GB200 NVL72</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Contract</th>
+<th style="text-align: right;">Typical price per GPU-hour</th>
+<th style="text-align: right;">Published range</th>
+<th style="text-align: right;">Based on</th>
+<th style="text-align: right;">GPU bill per day</th>
+<th style="text-align: right;">Margin per day</th>
+<th style="text-align: right;">You commit to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spot</td>
+<td style="text-align: right;">$6.22</td>
+<td style="text-align: right;">one price</td>
+<td style="text-align: right;">1 price, 1 provider</td>
+<td style="text-align: right;">$10,748</td>
+<td style="text-align: right;">$11,279</td>
+<td style="text-align: right;">nothing</td>
+</tr>
+<tr>
+<td>On demand</td>
+<td style="text-align: right;">$11.88</td>
+<td style="text-align: right;">$9.99 to $31.10</td>
+<td style="text-align: right;">4 prices, 2 providers</td>
+<td style="text-align: right;">$20,529</td>
+<td style="text-align: right;">$1,499</td>
+<td style="text-align: right;">nothing</td>
+</tr>
+<tr>
+<td>Weeks to 6 months</td>
+<td style="text-align: right;">$10.58</td>
+<td style="text-align: right;">one price</td>
+<td style="text-align: right;">1 price, 1 provider, hyperscalers only</td>
+<td style="text-align: right;">$18,282</td>
+<td style="text-align: right;">$3,745</td>
+<td style="text-align: right;">nothing</td>
+</tr>
+<tr>
+<td>1 year</td>
+<td style="text-align: right;">$17.31</td>
+<td style="text-align: right;">$17.31 to $19.90</td>
+<td style="text-align: right;">2 prices, 1 provider, hyperscalers only</td>
+<td style="text-align: right;">$29,912</td>
+<td style="text-align: right;">−$11,694</td>
+<td style="text-align: right;">$10.92M</td>
+</tr>
+<tr>
+<td>2 years</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">none published</td>
+</tr>
+<tr>
+<td>3 years</td>
+<td style="text-align: right;">$11.90</td>
+<td style="text-align: right;">$11.90 to $13.68</td>
+<td style="text-align: right;">2 prices, 1 provider, hyperscalers only</td>
+<td style="text-align: right;">$20,563</td>
+<td style="text-align: right;">$1,464</td>
+<td style="text-align: right;">$22.52M</td>
+</tr>
+<tr>
+<td>4 to 5 years</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">none published</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>8 × H200</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Contract</th>
+<th style="text-align: right;">Typical price per GPU-hour</th>
+<th style="text-align: right;">Published range</th>
+<th style="text-align: right;">Based on</th>
+<th style="text-align: right;">GPU bill per day</th>
+<th style="text-align: right;">Margin per day</th>
+<th style="text-align: right;">You commit to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spot</td>
+<td style="text-align: right;">$3.35</td>
+<td style="text-align: right;">$2.29 to $6.36</td>
+<td style="text-align: right;">9 prices, 8 providers</td>
+<td style="text-align: right;">$643</td>
+<td style="text-align: right;">$980</td>
+<td style="text-align: right;">nothing</td>
+</tr>
+<tr>
+<td>On demand</td>
+<td style="text-align: right;">$5.35</td>
+<td style="text-align: right;">$3.00 to $10.60</td>
+<td style="text-align: right;">23 prices, 16 providers</td>
+<td style="text-align: right;">$1,027</td>
+<td style="text-align: right;">$596</td>
+<td style="text-align: right;">nothing</td>
+</tr>
+<tr>
+<td>Weeks to 6 months</td>
+<td style="text-align: right;">$3.72</td>
+<td style="text-align: right;">$3.29 to $7.90</td>
+<td style="text-align: right;">6 prices, 2 providers</td>
+<td style="text-align: right;">$714</td>
+<td style="text-align: right;">$909</td>
+<td style="text-align: right;">nothing</td>
+</tr>
+<tr>
+<td>1 year</td>
+<td style="text-align: right;">$4.33</td>
+<td style="text-align: right;">$3.19 to $7.31</td>
+<td style="text-align: right;">6 prices, 4 providers</td>
+<td style="text-align: right;">$831</td>
+<td style="text-align: right;">$792</td>
+<td style="text-align: right;">$303,446</td>
+</tr>
+<tr>
+<td>2 years</td>
+<td style="text-align: right;">$4.32</td>
+<td style="text-align: right;">$3.09 to $5.55</td>
+<td style="text-align: right;">2 prices, 2 providers</td>
+<td style="text-align: right;">$829</td>
+<td style="text-align: right;">$794</td>
+<td style="text-align: right;">$605,491</td>
+</tr>
+<tr>
+<td>3 years</td>
+<td style="text-align: right;">$2.99</td>
+<td style="text-align: right;">$2.99 to $5.28</td>
+<td style="text-align: right;">3 prices, 1 provider</td>
+<td style="text-align: right;">$574</td>
+<td style="text-align: right;">$1,049</td>
+<td style="text-align: right;">$628,618</td>
+</tr>
+<tr>
+<td>4 to 5 years</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">none published</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>8 × H100</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Contract</th>
+<th style="text-align: right;">Typical price per GPU-hour</th>
+<th style="text-align: right;">Published range</th>
+<th style="text-align: right;">Based on</th>
+<th style="text-align: right;">GPU bill per day</th>
+<th style="text-align: right;">Margin per day</th>
+<th style="text-align: right;">You commit to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spot</td>
+<td style="text-align: right;">$2.78</td>
+<td style="text-align: right;">$1.54 to $6.59</td>
+<td style="text-align: right;">14 prices, 11 providers</td>
+<td style="text-align: right;">$534</td>
+<td style="text-align: right;">$862</td>
+<td style="text-align: right;">nothing</td>
+</tr>
+<tr>
+<td>On demand</td>
+<td style="text-align: right;">$4.41</td>
+<td style="text-align: right;">$2.50 to $12.29</td>
+<td style="text-align: right;">33 prices, 19 providers</td>
+<td style="text-align: right;">$847</td>
+<td style="text-align: right;">$549</td>
+<td style="text-align: right;">nothing</td>
+</tr>
+<tr>
+<td>Weeks to 6 months</td>
+<td style="text-align: right;">$3.12</td>
+<td style="text-align: right;">$2.79 to $5.97</td>
+<td style="text-align: right;">6 prices, 2 providers</td>
+<td style="text-align: right;">$599</td>
+<td style="text-align: right;">$796</td>
+<td style="text-align: right;">nothing</td>
+</tr>
+<tr>
+<td>1 year</td>
+<td style="text-align: right;">$3.73</td>
+<td style="text-align: right;">$2.69 to $8.03</td>
+<td style="text-align: right;">8 prices, 4 providers</td>
+<td style="text-align: right;">$716</td>
+<td style="text-align: right;">$679</td>
+<td style="text-align: right;">$261,398</td>
+</tr>
+<tr>
+<td>2 years</td>
+<td style="text-align: right;">$3.40</td>
+<td style="text-align: right;">$2.59 to $4.21</td>
+<td style="text-align: right;">2 prices, 2 providers</td>
+<td style="text-align: right;">$653</td>
+<td style="text-align: right;">$742</td>
+<td style="text-align: right;">$476,544</td>
+</tr>
+<tr>
+<td>3 years</td>
+<td style="text-align: right;">$2.49</td>
+<td style="text-align: right;">$2.49 to $5.40</td>
+<td style="text-align: right;">5 prices, 1 provider</td>
+<td style="text-align: right;">$478</td>
+<td style="text-align: right;">$917</td>
+<td style="text-align: right;">$523,498</td>
+</tr>
+<tr>
+<td>4 to 5 years</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">none published</td>
+</tr>
+</tbody>
+</table></div>
+<h3>The same GPUs under each share assumption</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Setup, on demand</th>
+<th style="text-align: right;">GPU price per hour</th>
+<th style="text-align: right;">Cautious share</th>
+<th style="text-align: right;">Typical share</th>
+<th style="text-align: right;">Strong share</th>
+<th style="text-align: right;">Old flat 3%</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8 × B300</td>
+<td style="text-align: right;">$9.95</td>
+<td style="text-align: right;">$1,434</td>
+<td style="text-align: right;">$3,647</td>
+<td style="text-align: right;">$3,647</td>
+<td style="text-align: right;">$3,647</td>
+</tr>
+<tr>
+<td>72 × GB300 NVL72</td>
+<td style="text-align: right;">$15.93</td>
+<td style="text-align: right;">−$17,873</td>
+<td style="text-align: right;">−$1,352</td>
+<td style="text-align: right;">$14,617</td>
+<td style="text-align: right;">−$4,316</td>
+</tr>
+<tr>
+<td>8 × B200</td>
+<td style="text-align: right;">$8.25</td>
+<td style="text-align: right;">$990</td>
+<td style="text-align: right;">$1,176</td>
+<td style="text-align: right;">$2,979</td>
+<td style="text-align: right;">$1,709</td>
+</tr>
+<tr>
+<td>72 × GB200 NVL72</td>
+<td style="text-align: right;">$11.88</td>
+<td style="text-align: right;">−$9,720</td>
+<td style="text-align: right;">$1,499</td>
+<td style="text-align: right;">$17,662</td>
+<td style="text-align: right;">$111</td>
+</tr>
+<tr>
+<td>8 × H200</td>
+<td style="text-align: right;">$5.35</td>
+<td style="text-align: right;">$45</td>
+<td style="text-align: right;">$596</td>
+<td style="text-align: right;">$1,219</td>
+<td style="text-align: right;">−$277</td>
+</tr>
+<tr>
+<td>8 × H100</td>
+<td style="text-align: right;">$4.41</td>
+<td style="text-align: right;">$5</td>
+<td style="text-align: right;">$549</td>
+<td style="text-align: right;">$899</td>
+<td style="text-align: right;">−$250</td>
+</tr>
+<tr>
+<td>72 × B300</td>
+<td style="text-align: right;">$9.95</td>
+<td style="text-align: right;">−$4,442</td>
+<td style="text-align: right;">$7,235</td>
+<td style="text-align: right;">$19,415</td>
+<td style="text-align: right;">$7,219</td>
+</tr>
+<tr>
+<td>72 × B200</td>
+<td style="text-align: right;">$8.25</td>
+<td style="text-align: right;">−$3,623</td>
+<td style="text-align: right;">$4,819</td>
+<td style="text-align: right;">$12,414</td>
+<td style="text-align: right;">$5,756</td>
+</tr>
+<tr>
+<td>72 × H200</td>
+<td style="text-align: right;">$5.35</td>
+<td style="text-align: right;">−$4,583</td>
+<td style="text-align: right;">−$1,763</td>
+<td style="text-align: right;">$547</td>
+<td style="text-align: right;">−$4,921</td>
+</tr>
+<tr>
+<td>72 × H100</td>
+<td style="text-align: right;">$4.41</td>
+<td style="text-align: right;">−$4,572</td>
+<td style="text-align: right;">−$2,454</td>
+<td style="text-align: right;">−$28</td>
+<td style="text-align: right;">−$4,722</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Models ranked for 8 × B300</h3>
+<p>At $9.95 per GPU-hour, market-average prices, typical share. Each row sizes one model on its own. 150 models fit, 51 are worth serving (priced, weights openly available, enough traffic to fill a replica).</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Throughput from</th>
+<th style="text-align: right;">Replicas × GPUs</th>
+<th style="text-align: right;">Tokens/s per GPU, in / out</th>
+<th style="text-align: right;">Price $/M, in / out / cached</th>
+<th style="text-align: right;">Earns per GPU-hour when full</th>
+<th style="text-align: right;">OpenRouter tokens per day</th>
+<th style="text-align: right;">Your share</th>
+<th style="text-align: right;">Filled</th>
+<th style="text-align: right;">Revenue per day</th>
+<th style="text-align: right;">Margin per day</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kimi K3.1 Pro</td>
+<td>measured, agentic</td>
+<td style="text-align: right;">1 × 8 FP4</td>
+<td style="text-align: right;">23.9k / 184</td>
+<td style="text-align: right;">$1.71 / $9.88 / $0.198</td>
+<td style="text-align: right;">$28.95</td>
+<td style="text-align: right;">1.07T</td>
+<td style="text-align: right;">2.6%</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">$5,558</td>
+<td style="text-align: right;">$3,647</td>
+</tr>
+<tr>
+<td>DeepSeek V3.2</td>
+<td>estimate, agentic</td>
+<td style="text-align: right;">1 × 2 FP4</td>
+<td style="text-align: right;">51.2k / 384</td>
+<td style="text-align: right;">$0.267 / $0.614 / $0.133</td>
+<td style="text-align: right;">$26.43</td>
+<td style="text-align: right;">36.3B</td>
+<td style="text-align: right;">18%</td>
+<td style="text-align: right;">72%</td>
+<td style="text-align: right;">$910</td>
+<td style="text-align: right;">$433</td>
+</tr>
+<tr>
+<td>Amazon Ergo</td>
+<td>estimate, agentic</td>
+<td style="text-align: right;">2 × 4 FP4</td>
+<td style="text-align: right;">34.1k / 256</td>
+<td style="text-align: right;">$0.988 / $2.97 / $0.035</td>
+<td style="text-align: right;">$11.97</td>
+<td style="text-align: right;">597B</td>
+<td style="text-align: right;">4.9%</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">$2,298</td>
+<td style="text-align: right;">$388</td>
+</tr>
+<tr>
+<td>Qwen3.8 Flash</td>
+<td>measured, agentic</td>
+<td style="text-align: right;">1 × 1 FP4</td>
+<td style="text-align: right;">291.4k / 3,225</td>
+<td style="text-align: right;">$0.150 / $0.470 / $0.016</td>
+<td style="text-align: right;">$30.25</td>
+<td style="text-align: right;">75.4B</td>
+<td style="text-align: right;">28%</td>
+<td style="text-align: right;">82%</td>
+<td style="text-align: right;">$593</td>
+<td style="text-align: right;">$354</td>
+</tr>
+<tr>
+<td>GLM 4.7 Flash</td>
+<td>estimate, chat</td>
+<td style="text-align: right;">1 × 1 FP4</td>
+<td style="text-align: right;">89.6k / 11.2k</td>
+<td style="text-align: right;">$0.060 / $0.400 / $0.060</td>
+<td style="text-align: right;">$35.65</td>
+<td style="text-align: right;">12.4B</td>
+<td style="text-align: right;">37%</td>
+<td style="text-align: right;">53%</td>
+<td style="text-align: right;">$451</td>
+<td style="text-align: right;">$212</td>
+</tr>
+<tr>
+<td>Qwen3.5-122B-A10B</td>
+<td>estimate, chat</td>
+<td style="text-align: right;">1 × 1 FP4</td>
+<td style="text-align: right;">22.2k / 2,769</td>
+<td style="text-align: right;">$0.260 / $2.08 / $0.260</td>
+<td style="text-align: right;">$41.47</td>
+<td style="text-align: right;">2.16B</td>
+<td style="text-align: right;">43%</td>
+<td style="text-align: right;">43%</td>
+<td style="text-align: right;">$431</td>
+<td style="text-align: right;">$192</td>
+</tr>
+<tr>
+<td>Qwen3.6 27B</td>
+<td>estimate, chat</td>
+<td style="text-align: right;">1 × 1 FP4</td>
+<td style="text-align: right;">24.1k / 3,010</td>
+<td style="text-align: right;">$0.315 / $2.89 / $0.215</td>
+<td style="text-align: right;">$58.65</td>
+<td style="text-align: right;">5.58B</td>
+<td style="text-align: right;">13%</td>
+<td style="text-align: right;">30%</td>
+<td style="text-align: right;">$419</td>
+<td style="text-align: right;">$181</td>
+</tr>
+<tr>
+<td>GLM 4.7</td>
+<td>estimate, chat</td>
+<td style="text-align: right;">1 × 1 FP4</td>
+<td style="text-align: right;">6,549 / 819</td>
+<td style="text-align: right;">$0.495 / $1.96 / $0.094</td>
+<td style="text-align: right;">$17.45</td>
+<td style="text-align: right;">5.04B</td>
+<td style="text-align: right;">14%</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">$419</td>
+<td style="text-align: right;">$180</td>
+</tr>
+<tr>
+<td>Hy4</td>
+<td>estimate, agentic</td>
+<td style="text-align: right;">4 × 2 FP4</td>
+<td style="text-align: right;">38.3k / 288</td>
+<td style="text-align: right;">$0.697 / $2.09 / $0.035</td>
+<td style="text-align: right;">$10.85</td>
+<td style="text-align: right;">297B</td>
+<td style="text-align: right;">11%</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">$2,083</td>
+<td style="text-align: right;">$173</td>
+</tr>
+<tr>
+<td>Gemma 4 31B</td>
+<td>estimate, chat</td>
+<td style="text-align: right;">2 × 1 FP4</td>
+<td style="text-align: right;">21.2k / 2,645</td>
+<td style="text-align: right;">$0.129 / $0.368 / $0.092</td>
+<td style="text-align: right;">$13.29</td>
+<td style="text-align: right;">90.6B</td>
+<td style="text-align: right;">5.5%</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">$638</td>
+<td style="text-align: right;">$160</td>
+</tr>
+<tr>
+<td>DeepSeek V4 Flash 0423</td>
+<td>estimate, agentic</td>
+<td style="text-align: right;">1 × 1 FP4</td>
+<td style="text-align: right;">150.0k / 1,126</td>
+<td style="text-align: right;">$0.084 / $0.200 / $0.026</td>
+<td style="text-align: right;">$15.98</td>
+<td style="text-align: right;">225B</td>
+<td style="text-align: right;">7.9%</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">$384</td>
+<td style="text-align: right;">$145</td>
+</tr>
+<tr>
+<td>Gemma 4 26B A4B</td>
+<td>estimate, chat</td>
+<td style="text-align: right;">1 × 1 FP4</td>
+<td style="text-align: right;">82.3k / 10.3k</td>
+<td style="text-align: right;">$0.088 / $0.287 / $0.048</td>
+<td style="text-align: right;">$36.64</td>
+<td style="text-align: right;">63.6B</td>
+<td style="text-align: right;">5.3%</td>
+<td style="text-align: right;">42%</td>
+<td style="text-align: right;">$369</td>
+<td style="text-align: right;">$130</td>
+</tr>
+<tr>
+<td>DeepSeek V4 Flash 0731</td>
+<td>estimate, agentic</td>
+<td style="text-align: right;">1 × 1 FP4</td>
+<td style="text-align: right;">150.0k / 1,126</td>
+<td style="text-align: right;">$0.101 / $0.267 / $0.030</td>
+<td style="text-align: right;">$19.08</td>
+<td style="text-align: right;">295B</td>
+<td style="text-align: right;">3.6%</td>
+<td style="text-align: right;">79%</td>
+<td style="text-align: right;">$360</td>
+<td style="text-align: right;">$121</td>
+</tr>
+<tr>
+<td>DeepSeek V4.1 Flash</td>
+<td>measured, agentic</td>
+<td style="text-align: right;">1 × 2 FP4</td>
+<td style="text-align: right;">218.7k / 1,548</td>
+<td style="text-align: right;">$0.170 / $0.682 / $0.006</td>
+<td style="text-align: right;">$12.69</td>
+<td style="text-align: right;">1.53T</td>
+<td style="text-align: right;">2.4%</td>
+<td style="text-align: right;">93%</td>
+<td style="text-align: right;">$569</td>
+<td style="text-align: right;">$92</td>
+</tr>
+<tr>
+<td>Inkling 2 Small</td>
+<td>estimate, agentic</td>
+<td style="text-align: right;">1 × 2 FP4</td>
+<td style="text-align: right;">113.8k / 855</td>
+<td style="text-align: right;">$0.209 / $0.696 / $0.030</td>
+<td style="text-align: right;">$17.51</td>
+<td style="text-align: right;">171B</td>
+<td style="text-align: right;">8.0%</td>
+<td style="text-align: right;">66%</td>
+<td style="text-align: right;">$553</td>
+<td style="text-align: right;">$76</td>
+</tr>
+</tbody>
+</table></div>
+<h3>What providers serve and earn</h3>
+<p>Open-weight models only, paid traffic through OpenRouter, 8 December 2026. 66 providers carried traffic: about 20.7T tokens and an estimated $1.40M of token revenue a day. The five largest by tokens carry 34% of the tokens. Revenue is an estimate, good to about ±40% (Method 7).</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Provider</th>
+<th style="text-align: right;">Models</th>
+<th style="text-align: right;">Tokens per day</th>
+<th style="text-align: right;">Share of tokens</th>
+<th style="text-align: right;">Revenue per day, est.</th>
+<th style="text-align: right;">List price vs market</th>
+<th style="text-align: right;">Speed vs market</th>
+<th style="text-align: right;">B300s needed</th>
+<th style="text-align: right;">Revenue per GPU-hour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>InferenceNet</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">819B</td>
+<td style="text-align: right;">4.0%</td>
+<td style="text-align: right;">$109,015</td>
+<td style="text-align: right;">0.92×</td>
+<td style="text-align: right;">0.89×</td>
+<td style="text-align: right;">148</td>
+<td style="text-align: right;">$30.70</td>
+</tr>
+<tr>
+<td>Together</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">920B</td>
+<td style="text-align: right;">4.4%</td>
+<td style="text-align: right;">$102,465</td>
+<td style="text-align: right;">1.31×</td>
+<td style="text-align: right;">1.18×</td>
+<td style="text-align: right;">159</td>
+<td style="text-align: right;">$26.89</td>
+</tr>
+<tr>
+<td>Fireworks</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">689B</td>
+<td style="text-align: right;">3.3%</td>
+<td style="text-align: right;">$78,490</td>
+<td style="text-align: right;">1.31×</td>
+<td style="text-align: right;">1.21×</td>
+<td style="text-align: right;">87</td>
+<td style="text-align: right;">$37.69</td>
+</tr>
+<tr>
+<td>Relace</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">1.13T</td>
+<td style="text-align: right;">5.5%</td>
+<td style="text-align: right;">$76,929</td>
+<td style="text-align: right;">0.73×</td>
+<td style="text-align: right;">1.04×</td>
+<td style="text-align: right;">123</td>
+<td style="text-align: right;">$26.02</td>
+</tr>
+<tr>
+<td>Amazon Bedrock</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">320B</td>
+<td style="text-align: right;">1.5%</td>
+<td style="text-align: right;">$74,376</td>
+<td style="text-align: right;">1.47×</td>
+<td style="text-align: right;">1.56×</td>
+<td style="text-align: right;">113</td>
+<td style="text-align: right;">$27.33</td>
+</tr>
+<tr>
+<td>Wafer</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">966B</td>
+<td style="text-align: right;">4.7%</td>
+<td style="text-align: right;">$73,292</td>
+<td style="text-align: right;">0.87×</td>
+<td style="text-align: right;">0.98×</td>
+<td style="text-align: right;">160</td>
+<td style="text-align: right;">$19.07</td>
+</tr>
+<tr>
+<td>Modal</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">356B</td>
+<td style="text-align: right;">1.7%</td>
+<td style="text-align: right;">$71,235</td>
+<td style="text-align: right;">1.27×</td>
+<td style="text-align: right;">1.28×</td>
+<td style="text-align: right;">84</td>
+<td style="text-align: right;">$35.22</td>
+</tr>
+<tr>
+<td>DeepInfra</td>
+<td style="text-align: right;">68</td>
+<td style="text-align: right;">2.00T</td>
+<td style="text-align: right;">9.6%</td>
+<td style="text-align: right;">$64,056</td>
+<td style="text-align: right;">0.91×</td>
+<td style="text-align: right;">0.83×</td>
+<td style="text-align: right;">127</td>
+<td style="text-align: right;">$20.98</td>
+</tr>
+<tr>
+<td>Parasail</td>
+<td style="text-align: right;">40</td>
+<td style="text-align: right;">294B</td>
+<td style="text-align: right;">1.4%</td>
+<td style="text-align: right;">$62,495</td>
+<td style="text-align: right;">1.10×</td>
+<td style="text-align: right;">1.07×</td>
+<td style="text-align: right;">67</td>
+<td style="text-align: right;">$39.06</td>
+</tr>
+<tr>
+<td>Nebius</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">309B</td>
+<td style="text-align: right;">1.5%</td>
+<td style="text-align: right;">$52,407</td>
+<td style="text-align: right;">1.24×</td>
+<td style="text-align: right;">1.65×</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">$59.86</td>
+</tr>
+<tr>
+<td>Moonshot AI</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">103B</td>
+<td style="text-align: right;">0.5%</td>
+<td style="text-align: right;">$46,177</td>
+<td style="text-align: right;">1.22×</td>
+<td style="text-align: right;">0.76×</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">$56.77</td>
+</tr>
+<tr>
+<td>CoreWeave</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">613B</td>
+<td style="text-align: right;">3.0%</td>
+<td style="text-align: right;">$40,180</td>
+<td style="text-align: right;">1.02×</td>
+<td style="text-align: right;">1.26×</td>
+<td style="text-align: right;">102</td>
+<td style="text-align: right;">$16.34</td>
+</tr>
+<tr>
+<td>Cohere</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">1.29T</td>
+<td style="text-align: right;">6.2%</td>
+<td style="text-align: right;">$34,141</td>
+<td style="text-align: right;">0.87×</td>
+<td style="text-align: right;">0.92×</td>
+<td style="text-align: right;">122</td>
+<td style="text-align: right;">$11.66</td>
+</tr>
+<tr>
+<td>DigitalOcean</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">407B</td>
+<td style="text-align: right;">2.0%</td>
+<td style="text-align: right;">$31,404</td>
+<td style="text-align: right;">0.97×</td>
+<td style="text-align: right;">1.14×</td>
+<td style="text-align: right;">39</td>
+<td style="text-align: right;">$33.89</td>
+</tr>
+<tr>
+<td>Particle AI</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">979B</td>
+<td style="text-align: right;">4.7%</td>
+<td style="text-align: right;">$28,493</td>
+<td style="text-align: right;">0.85×</td>
+<td style="text-align: right;">1.15×</td>
+<td style="text-align: right;">41</td>
+<td style="text-align: right;">$29.26</td>
+</tr>
+<tr>
+<td>DeepSeek</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">1.06T</td>
+<td style="text-align: right;">5.1%</td>
+<td style="text-align: right;">$27,525</td>
+<td style="text-align: right;">0.78×</td>
+<td style="text-align: right;">0.99×</td>
+<td style="text-align: right;">23</td>
+<td style="text-align: right;">$48.87</td>
+</tr>
+<tr>
+<td>Friendli</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">76.8B</td>
+<td style="text-align: right;">0.4%</td>
+<td style="text-align: right;">$25,400</td>
+<td style="text-align: right;">1.40×</td>
+<td style="text-align: right;">0.98×</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">$41.26</td>
+</tr>
+<tr>
+<td>River</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">629B</td>
+<td style="text-align: right;">3.0%</td>
+<td style="text-align: right;">$25,189</td>
+<td style="text-align: right;">0.80×</td>
+<td style="text-align: right;">0.95×</td>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">$24.89</td>
+</tr>
+<tr>
+<td>Z.AI</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">125B</td>
+<td style="text-align: right;">0.6%</td>
+<td style="text-align: right;">$24,259</td>
+<td style="text-align: right;">1.17×</td>
+<td style="text-align: right;">0.42×</td>
+<td style="text-align: right;">35</td>
+<td style="text-align: right;">$28.64</td>
+</tr>
+<tr>
+<td>Morph</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">778B</td>
+<td style="text-align: right;">3.8%</td>
+<td style="text-align: right;">$24,153</td>
+<td style="text-align: right;">0.91×</td>
+<td style="text-align: right;">1.21×</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">$48.32</td>
+</tr>
+<tr>
+<td>BaseTen</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">254B</td>
+<td style="text-align: right;">1.2%</td>
+<td style="text-align: right;">$22,389</td>
+<td style="text-align: right;">1.21×</td>
+<td style="text-align: right;">1.32×</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">$26.12</td>
+</tr>
+<tr>
+<td>PrimeIntellect</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">350B</td>
+<td style="text-align: right;">1.7%</td>
+<td style="text-align: right;">$21,617</td>
+<td style="text-align: right;">1.08×</td>
+<td style="text-align: right;">1.12×</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">$37.67</td>
+</tr>
+<tr>
+<td>Alibaba</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">259B</td>
+<td style="text-align: right;">1.3%</td>
+<td style="text-align: right;">$21,096</td>
+<td style="text-align: right;">1.26×</td>
+<td style="text-align: right;">0.85×</td>
+<td style="text-align: right;">19</td>
+<td style="text-align: right;">$46.37</td>
+</tr>
+<tr>
+<td>Inferact vLLM</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">74.7B</td>
+<td style="text-align: right;">0.4%</td>
+<td style="text-align: right;">$21,055</td>
+<td style="text-align: right;">0.96×</td>
+<td style="text-align: right;">1.35×</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">$43.80</td>
+</tr>
+<tr>
+<td>Tencent</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">1.58T</td>
+<td style="text-align: right;">7.6%</td>
+<td style="text-align: right;">$20,808</td>
+<td style="text-align: right;">0.92×</td>
+<td style="text-align: right;">0.97×</td>
+<td style="text-align: right;">87</td>
+<td style="text-align: right;">$9.99</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Typical published rental price by order size</h3>
+<p>Dollars per GPU-hour, typical price with the published range in brackets. "–" means nothing is published for that order size.</p>
+<p><strong>B300</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Contract</th>
+<th style="text-align: right;">1 GPU</th>
+<th style="text-align: right;">8 GPUs</th>
+<th style="text-align: right;">72 GPUs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spot</td>
+<td style="text-align: right;">$6.17 ($5.75 to $8.99)</td>
+<td style="text-align: right;">$6.17 ($5.40 to $8.99)</td>
+<td style="text-align: right;">$6.17 ($5.40 to $8.99)</td>
+</tr>
+<tr>
+<td>On demand</td>
+<td style="text-align: right;">$9.95 ($6.94 to $15.24)</td>
+<td style="text-align: right;">$9.95 ($6.94 to $18.80)</td>
+<td style="text-align: right;">$9.95 ($6.94 to $18.80)</td>
+</tr>
+<tr>
+<td>Weeks to 6 months</td>
+<td style="text-align: right;">$11.60 ($9.89 to $13.30)</td>
+<td style="text-align: right;">$9.89 ($7.80 to $16.15)</td>
+<td style="text-align: right;">$9.89 ($6.40 to $16.15)</td>
+</tr>
+<tr>
+<td>1 year</td>
+<td style="text-align: right;">$10.34 ($7.94 to $12.74)</td>
+<td style="text-align: right;">$7.88 ($6.49 to $12.74)</td>
+<td style="text-align: right;">$7.78 ($6.25 to $12.74)</td>
+</tr>
+<tr>
+<td>2 years</td>
+<td style="text-align: right;">$10.39 (one price)</td>
+<td style="text-align: right;">$7.65 ($5.99 to $10.39)</td>
+<td style="text-align: right;">$7.25 ($5.99 to $10.39)</td>
+</tr>
+<tr>
+<td>3 years</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">$7.19 ($5.49 to $8.88)</td>
+<td style="text-align: right;">$5.25 ($4.85 to $8.88)</td>
+</tr>
+<tr>
+<td>4 to 5 years</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">$4.47 ($4.32 to $4.89)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>GB300 NVL72</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Contract</th>
+<th style="text-align: right;">8 GPUs</th>
+<th style="text-align: right;">72 GPUs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spot</td>
+<td style="text-align: right;">$7.96 (one price)</td>
+<td style="text-align: right;">$7.96 (one price)</td>
+</tr>
+<tr>
+<td>On demand</td>
+<td style="text-align: right;">$15.93 (one price)</td>
+<td style="text-align: right;">$15.93 (one price)</td>
+</tr>
+<tr>
+<td>Weeks to 6 months</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>1 year</td>
+<td style="text-align: right;">$14.66 (one price)</td>
+<td style="text-align: right;">$14.66 (one price)</td>
+</tr>
+<tr>
+<td>2 years</td>
+<td style="text-align: right;">$11.95 (one price)</td>
+<td style="text-align: right;">$11.95 (one price)</td>
+</tr>
+<tr>
+<td>3 years</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>4 to 5 years</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>B200</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Contract</th>
+<th style="text-align: right;">1 GPU</th>
+<th style="text-align: right;">8 GPUs</th>
+<th style="text-align: right;">64 GPUs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spot</td>
+<td style="text-align: right;">$4.65 ($4.23 to $7.49)</td>
+<td style="text-align: right;">$5.12 ($4.23 to $9.46)</td>
+<td style="text-align: right;">$5.12 ($4.23 to $9.46)</td>
+</tr>
+<tr>
+<td>On demand</td>
+<td style="text-align: right;">$7.99 ($5.50 to $11.48)</td>
+<td style="text-align: right;">$8.25 ($5.50 to $14.38)</td>
+<td style="text-align: right;">$8.25 ($5.50 to $14.38)</td>
+</tr>
+<tr>
+<td>Weeks to 6 months</td>
+<td style="text-align: right;">$7.99 ($7.99 to $8.69)</td>
+<td style="text-align: right;">$7.10 ($6.20 to $14.21)</td>
+<td style="text-align: right;">$7.99 ($6.20 to $14.21)</td>
+</tr>
+<tr>
+<td>1 year</td>
+<td style="text-align: right;">$9.60 (one price)</td>
+<td style="text-align: right;">$5.35 ($4.21 to $11.12)</td>
+<td style="text-align: right;">$6.20 ($4.21 to $11.12)</td>
+</tr>
+<tr>
+<td>2 years</td>
+<td style="text-align: right;">$7.83 (one price)</td>
+<td style="text-align: right;">$5.70 ($3.99 to $7.83)</td>
+<td style="text-align: right;">$5.74 ($3.99 to $7.83)</td>
+</tr>
+<tr>
+<td>3 years</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">$4.64 ($3.79 to $7.09)</td>
+<td style="text-align: right;">$4.11 ($3.79 to $7.09)</td>
+</tr>
+<tr>
+<td>4 to 5 years</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">$3.70 (one price)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>GB200 NVL72</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Contract</th>
+<th style="text-align: right;">8 GPUs</th>
+<th style="text-align: right;">72 GPUs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spot</td>
+<td style="text-align: right;">$6.22 (one price)</td>
+<td style="text-align: right;">$6.22 (one price)</td>
+</tr>
+<tr>
+<td>On demand</td>
+<td style="text-align: right;">$11.88 ($9.99 to $31.10)</td>
+<td style="text-align: right;">$11.88 ($9.99 to $31.10)</td>
+</tr>
+<tr>
+<td>Weeks to 6 months</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">$10.58 (one price)</td>
+</tr>
+<tr>
+<td>1 year</td>
+<td style="text-align: right;">$17.31 ($17.31 to $19.90)</td>
+<td style="text-align: right;">$17.31 ($17.31 to $19.90)</td>
+</tr>
+<tr>
+<td>2 years</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>3 years</td>
+<td style="text-align: right;">$11.90 ($11.90 to $13.68)</td>
+<td style="text-align: right;">$11.90 ($11.90 to $13.68)</td>
+</tr>
+<tr>
+<td>4 to 5 years</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>H200</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Contract</th>
+<th style="text-align: right;">1 GPU</th>
+<th style="text-align: right;">8 GPUs</th>
+<th style="text-align: right;">64 GPUs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spot</td>
+<td style="text-align: right;">$3.00 ($2.29 to $4.99)</td>
+<td style="text-align: right;">$3.35 ($2.29 to $6.36)</td>
+<td style="text-align: right;">$3.35 ($2.29 to $6.36)</td>
+</tr>
+<tr>
+<td>On demand</td>
+<td style="text-align: right;">$5.29 ($3.49 to $8.14)</td>
+<td style="text-align: right;">$5.35 ($3.00 to $10.60)</td>
+<td style="text-align: right;">$5.35 ($3.00 to $10.60)</td>
+</tr>
+<tr>
+<td>Weeks to 6 months</td>
+<td style="text-align: right;">$3.72 ($3.29 to $4.99)</td>
+<td style="text-align: right;">$3.72 ($3.29 to $7.90)</td>
+<td style="text-align: right;">$3.72 ($3.29 to $7.90)</td>
+</tr>
+<tr>
+<td>1 year</td>
+<td style="text-align: right;">$3.40 ($3.19 to $6.81)</td>
+<td style="text-align: right;">$4.33 ($3.19 to $7.31)</td>
+<td style="text-align: right;">$3.40 ($3.19 to $7.31)</td>
+</tr>
+<tr>
+<td>2 years</td>
+<td style="text-align: right;">$4.32 ($3.09 to $5.55)</td>
+<td style="text-align: right;">$4.32 ($3.09 to $5.55)</td>
+<td style="text-align: right;">$3.16 ($3.09 to $5.55)</td>
+</tr>
+<tr>
+<td>3 years</td>
+<td style="text-align: right;">$2.99 (one price)</td>
+<td style="text-align: right;">$2.99 ($2.99 to $5.28)</td>
+<td style="text-align: right;">$2.99 ($2.99 to $5.28)</td>
+</tr>
+<tr>
+<td>4 to 5 years</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>H100</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Contract</th>
+<th style="text-align: right;">1 GPU</th>
+<th style="text-align: right;">8 GPUs</th>
+<th style="text-align: right;">64 GPUs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spot</td>
+<td style="text-align: right;">$2.47 ($1.54 to $4.29)</td>
+<td style="text-align: right;">$2.78 ($1.54 to $6.59)</td>
+<td style="text-align: right;">$2.78 ($1.54 to $6.59)</td>
+</tr>
+<tr>
+<td>On demand</td>
+<td style="text-align: right;">$4.40 ($2.50 to $6.88)</td>
+<td style="text-align: right;">$4.41 ($2.50 to $12.29)</td>
+<td style="text-align: right;">$4.41 ($2.50 to $12.29)</td>
+</tr>
+<tr>
+<td>Weeks to 6 months</td>
+<td style="text-align: right;">$3.12 ($2.79 to $5.97)</td>
+<td style="text-align: right;">$3.12 ($2.79 to $5.97)</td>
+<td style="text-align: right;">$3.16 ($2.79 to $5.97)</td>
+</tr>
+<tr>
+<td>1 year</td>
+<td style="text-align: right;">$3.26 ($2.69 to $5.17)</td>
+<td style="text-align: right;">$3.73 ($2.69 to $8.03)</td>
+<td style="text-align: right;">$2.80 ($1.89 to $8.03)</td>
+</tr>
+<tr>
+<td>2 years</td>
+<td style="text-align: right;">$3.40 ($2.59 to $4.21)</td>
+<td style="text-align: right;">$3.40 ($2.59 to $4.21)</td>
+<td style="text-align: right;">$3.40 ($2.59 to $4.21)</td>
+</tr>
+<tr>
+<td>3 years</td>
+<td style="text-align: right;">$2.49 (one price)</td>
+<td style="text-align: right;">$2.49 ($2.49 to $5.40)</td>
+<td style="text-align: right;">$2.49 ($2.49 to $5.40)</td>
+</tr>
+<tr>
+<td>4 to 5 years</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">–</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="findings">Findings</h2>
+<p>What the snapshot shows. Each point is a reading of the tables above, on one day.</p>
+<ol>
+<li><strong>Traffic is concentrated.</strong> Five models (DeepSeek V4.1 Flash 1017, GLM 5.3 Flash, Hy4 flash, DeepSeek V4.1 Flash, Kimi K3.1 Pro) carry 77% of all open-weight tokens on OpenRouter, and the 11 models with 16 or more providers carry 74%. Half of the models (76 of 150) are served by a single standard-tier provider.</li>
+<li><strong>Demand, not throughput, is usually the limit.</strong> For 8 × B300, 37 of the 51 models worth serving are limited by the demand a typical newcomer would win, not by what the GPUs can serve. The best single model, Kimi K3.1 Pro, is one that would fill its GPUs.</li>
+<li><strong>At typical on-demand prices and a typical share, 5 of the 6 default setups clear their GPU bill</strong> (the exception: 72 × GB300 NVL72). With a cautious share 4 do; with a strong one 6 do. In 2 of the 6 the cautious-to-strong range runs from a loss to a profit.</li>
+<li><strong>Order size moves the rental price as much as contract length.</strong> For B300 at 8 GPUs the typical price is $9.95 on demand, $7.88 for 1 year and $7.19 for 3 years. At 72 GPUs the 3-year price is $5.25. Most capacity for a year or longer is sold by quote, so published term prices are the visible edge of that market.</li>
+<li><strong>GB300 NVL72 racks are sold almost entirely by quote.</strong> 35 GB300 rows were found; 5 of them count. For a 72-GPU rack there is one published price, $15.93, on demand, and none at all for 3 years.</li>
+<li><strong>A flat share assumption hides most of the answer.</strong> The typical estimated share for a newcomer ranges from about 1.6% on the busiest model to 21% on the median model. Price matters (elasticity about −1.2), speed matters less (about 0.6), and the model's author keeps an advantage of about 2.7×.</li>
+<li><strong>Provider revenue on open-weight models is spread out.</strong> The five largest earners take 31% of an estimated $1.40M a day; the largest single provider earns about $109,000 a day.</li>
+</ol>
+<h2 id="limits">Uncertain, contested or unverified</h2>
+<ul>
+<li><strong>One day.</strong> Prices, traffic and rental offers are from a single day. Token prices on popular open models have fallen quickly, and rental prices change often.</li>
+<li><strong>Traffic is extrapolated</strong> from the first 42% of a UTC day and assumed flat over the day. A GPU shown as 100% full would need headroom for peaks.</li>
+<li><strong>Share of traffic</strong> is the weakest input. See the limits of the share model above. The estimate assumes you are already an accepted, listed, healthy provider.</li>
+<li><strong>Throughput estimates</strong> from the scaling law are good to about a factor of two, and benchmarks are tuned runs that a first deployment may not reach.</li>
+<li><strong>Provider revenue</strong> depends on an assumed split between input and output tokens, and is good to about ±40%.</li>
+<li><strong>Model sizes entered by hand</strong> (43 models) were not re-verified, and a few describe models whose weights are not public.</li>
+<li><strong>Rental prices</strong> are published prices. Negotiated prices, prepayment, take-or-pay terms, egress, storage and support are not costed. 88 counted rows rest on the tracker table alone. Hand-read rows go stale.</li>
+<li><strong>Not modelled at all:</strong> engineering and operations cost, idle time between contracts, cache-hit rates lower than the benchmark's, price moves over the life of a contract, and being accepted by OpenRouter in the first place.</li>
+<li><strong>Where sources disagreed</strong>, the direct read of the provider's own page was used and the other row kept with the reason. One example: Hyperstack's rate card showed $10.00 for B300 on 7 December while its own guide still said $7.40; $10.00 is used.</li>
+</ul>
+<h2 id="openrouter">Context: how a provider gets traffic on OpenRouter</h2>
+<p>From OpenRouter's own pages, read on 8 December 2026. This is background for the "not modelled" items above.</p>
+<ul>
+<li><strong>Applying.</strong> The <a href="https://openrouter.ai/providers/apply">provider application</a> describes five steps: apply (about 15 minutes), review of API compatibility, reliability, pricing and performance, an intro call after a mutual NDA, a security questionnaire and provider terms, then going live with test traffic. Required: an OpenAI-compatible chat completions API with streaming and token usage, a models endpoint listing price, context length, maximum output, features and data-centre locations, monthly invoicing to OpenRouter, a published privacy and data policy, and a work email address. SOC 2 and zero data retention are described as helpful, not required.</li>
+<li><strong>Listing models.</strong> The <a href="https://openrouter.ai/docs/guides/community/for-providers">provider guide</a> says new models are staged as hidden endpoints, run through baseline tests, and unhidden once the tests pass, a price is set and the provider already has a launched endpoint.</li>
+<li><strong>Uptime.</strong> The same guide defines uptime as successful requests over total requests, leaving out user errors, counted once an endpoint has 100 requests. Routing treats 95% or more as normal, 80 to 94% as degraded and below 80% as down.</li>
+<li><strong>Routing.</strong> See the share section above. A provider far worse than its peers on errors or rate limits gets no traffic until it recovers, and a new or low-traffic endpoint starts out treated like a typical peer.</li>
+</ul>
+<h2 id="terms">Terms, licences and attribution</h2>
+<ul>
+<li><strong>OpenRouter.</strong> Credit: "Source: OpenRouter (openrouter.ai), as of 8 December 2026". Its rankings and Data API datasets are CC BY 4.0; the per-provider figures here were read from public model pages by script, which its terms of service restrict. Read those terms before reusing <code>models.json</code>.</li>
+<li><strong>InferenceX by SemiAnalysis.</strong> Open source under Apache 2.0. Credit: "Source: SemiAnalysis InferenceX".</li>
+<li><strong>SAVRN.</strong> © SAVRN, published under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changes made here: rows were merged with direct reads of provider pages, normalised to US dollars per GPU-hour, tagged by contract length and order size, and filtered. Records SAVRN took from other publishers keep those publishers' terms.</li>
+<li><strong>Hugging Face</strong> model metadata is read from its public API; each model keeps its own licence.</li>
+<li><strong>Provider pricing pages</strong> belong to the providers. Each rental row links to the page it was read from. Names and trademarks belong to their owners.</li>
+<li><strong>This site.</strong> No licence has been chosen yet for the site's own code or for the figures derived here.</li>
+</ul>
+<h2 id="agents">For software agents</h2>
+<ul>
+<li>Start with <a href="llms.txt">llms.txt</a>. This page as Markdown is <a href="llms-full.txt">llms-full.txt</a>.</li>
+<li>Provenance in JSON: <a href="data/sources.json">data/sources.json</a>. Field definitions: <a href="data/README.md">data/README.md</a>.</li>
+<li>The calculator page needs JavaScript; its inputs are the four JSON files under <a href="data/meta.json">data/</a> and its outputs at default settings are the tables on this page.</li>
+<li>Static listings: <a href="rental-prices.html">every rental price with its source</a> and <a href="models.html">every model with where its size, traffic and throughput come from</a>.</li>
+<li>When quoting a figure, give the snapshot date (8 December 2026) and say it is an estimate. Source repository: <a href="https://github.com/siddhant1999/gpu-token-revenue">github.com/siddhant1999/gpu-token-revenue</a>.</li>
+</ul>
+<p><em>Generated 2026-12-08 13:48 UTC from the data files of that snapshot.</em></p>
+</article>
+<footer><span>Snapshot of 8 December 2026. Estimates, not advice.</span><a href="https://github.com/siddhant1999/gpu-token-revenue">Source repository</a></footer>
+</main>
+</body>
+</html>

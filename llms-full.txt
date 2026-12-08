@@ -1,0 +1,557 @@
+# GPU token revenue calculator: sources, method and research notes
+
+This page documents the calculator at [siddhant1999.github.io/gpu-token-revenue](https://siddhant1999.github.io/gpu-token-revenue/): where every number comes from, how it was read, what was done to it, what the results were on the day, and what is uncertain. It is written to be read without JavaScript, by people and by software agents.
+
+- **What the calculator answers.** If you rent NVIDIA GPUs (B300, GB300 NVL72, B200, GB200 NVL72, H200 or H100) and sell open-weight model inference by the token through OpenRouter, which models are worth serving, what would they earn, and what do the GPUs cost at each contract length.
+- **Snapshot, not a live feed.** Token prices were read at 10:03 UTC on 8 December 2026. Traffic is the UTC day of 8 December 2026 up to 10:03 UTC, scaled to a full day. Benchmarks were run between 2025-10-29 and 2026-12-08. GPU rental prices were collected on 8 December 2026.
+- **Size.** 150 open-weight models, 820 provider endpoints from 67 providers, about 20.7T tokens a day; 2,856 benchmark runs kept as 1,585 operating points; 531 GPU rental price rows (480 with a price) from 59 providers.
+- **Who made it.** The site belongs to GitHub user [siddhant1999](https://github.com/siddhant1999). The code, the data collection, the fitted models and these notes were produced by Claude, an AI model made by Anthropic, working for the owner; part of the rental-price reading was done by research subagents (smaller Claude models). The numbers have not been independently audited.
+- **Not affiliated** with OpenRouter, SemiAnalysis, SAVRN, NVIDIA or any provider named here. Not financial advice.
+
+Contents: [At a glance](https://siddhant1999.github.io/gpu-token-revenue/research.html#glance) · [Sources](https://siddhant1999.github.io/gpu-token-revenue/research.html#sources) · [Data files](https://siddhant1999.github.io/gpu-token-revenue/research.html#files) · [Method](https://siddhant1999.github.io/gpu-token-revenue/research.html#method) · [How your share of traffic is estimated](https://siddhant1999.github.io/gpu-token-revenue/research.html#share) · [GPU rental prices](https://siddhant1999.github.io/gpu-token-revenue/research.html#rental) · [Checks](https://siddhant1999.github.io/gpu-token-revenue/research.html#checks) · [Results](https://siddhant1999.github.io/gpu-token-revenue/research.html#results) · [Findings](https://siddhant1999.github.io/gpu-token-revenue/research.html#findings) · [Uncertain and unverified](https://siddhant1999.github.io/gpu-token-revenue/research.html#limits) · [Context on OpenRouter](https://siddhant1999.github.io/gpu-token-revenue/research.html#openrouter) · [Terms and attribution](https://siddhant1999.github.io/gpu-token-revenue/research.html#terms) · [For software agents](https://siddhant1999.github.io/gpu-token-revenue/research.html#agents)
+
+## At a glance
+The calculator's answer at its default settings for each GPU: the default order size, the typical published on-demand rental price, market-average token prices, and the share of traffic a typical newcomer would be estimated to win. Margin is token revenue minus the GPU bill, per day.
+
+| Setup | GPU price per hour | Revenue per day | GPU bill per day | Margin per day | Cautious to strong share | Best single model | GPUs filled |
+|---|---:|---:|---:|---:|---:|---|---:|
+| 8 × B300 | $9.95 | $5,558 | $1,910 | **$3,647** | $1,434 to $3,647 | Kimi K3.1 Pro | 100% |
+| 72 × GB300 NVL72 | $15.93 | $26,175 | $27,527 | **−$1,352** | −$17,873 to $14,617 | Amazon Ergo | 72% |
+| 8 × B200 | $8.25 | $2,760 | $1,584 | **$1,176** | $990 to $2,979 | Kimi K3.1 Pro | 75% |
+| 72 × GB200 NVL72 | $11.88 | $22,028 | $20,529 | **$1,499** | −$9,720 to $17,662 | Kimi K3.1 Pro | 67% |
+| 8 × H200 | $5.35 | $1,623 | $1,027 | **$596** | $45 to $1,219 | Qwen3.6 27B | 89% |
+| 8 × H100 | $4.41 | $1,395 | $847 | **$549** | $5 to $899 | Qwen3.6 27B | 92% |
+
+Read the "cautious to strong" column before the margin: the share of traffic a new provider wins is the least certain input, and it moves the answer more than anything else. These are estimates for one day of traffic and one day of prices. They are not a forecast.
+
+## Where every number comes from
+Each row is one kind of input. "File" is where it lands in the data files this site serves; field names are explained in the [data dictionary](https://siddhant1999.github.io/gpu-token-revenue/data/README.md). The same list is in machine-readable form in [data/sources.json](https://siddhant1999.github.io/gpu-token-revenue/data/sources.json).
+
+| What | Source | How it was read | When | File and fields |
+|---|---|---|---|---|
+| Which models exist, their names, context length and release date | [OpenRouter models API](https://openrouter.ai/api/v1/models) | One request by script; models flagged open-weight are kept | 8 December 2026, 10:03 UTC | `models.json`: id, name, author, hf, ctx, created |
+| List prices per provider, precision, service tier, status, uptime | OpenRouter endpoints API, `/api/v1/models/{model}/endpoints` | One request per model by script | same | `models.json` endpoints: i, o, c, q, tier, st, up |
+| Tokens served per provider, realized prices, cache-hit rates, speed and latency | OpenRouter's public model pages, `openrouter.ai/{model}` | Read by script from the data embedded in each page (152 pages) | 8 December 2026, around 10:03 UTC | `models.json` endpoints: tok, ei, eo, hit, spd, lat; models: vol, wIn, wOut, wHit, spd |
+| Model sizes (total and active parameters, weight size) | [Hugging Face](https://huggingface.co) model metadata and `config.json`; OpenRouter descriptions; model names; a hand-entered table | By script, plus 43 models entered by hand | cached copies, read on or before 8 December 2026 | `models.json`: total, active, psrc, E, nat, dense, nohf |
+| Throughput per GPU | [InferenceX](https://inferencex.semianalysis.com/) by SemiAnalysis, public API | One request per benchmarked model by script | runs dated 2025-10-29 to 2026-12-08 | `bench.json`; fitted constants in `meta.json` est, fp8Factor |
+| Phala's token prices | [phala.com/pricing](https://phala.com/pricing) | Typed in by hand | 7 December 2026 | `models.json` endpoints with ext = 1 |
+| GPU rental prices | The [SAVRN AI index](https://savrn.com/ai-index/pricing/gpus/b300) price table for each GPU; provider pricing pages and price APIs; the [Impossible Cloud offers feed](https://console.impossiblecloud.com/api/gpu/offers); two brokers; other price trackers | Tracker pages and the feed by script; provider pages read by Claude and by research subagents | 8 December 2026 | `quotes.json`, one row per offer with its own source link |
+| GPU memory, replica sizes, memory per parameter | Entered in the build script | By hand | – | `meta.json` chips; constants listed under Method |
+| Everything else (scaling law, share model, typical rental price, provider earnings, margins) | Computed here from the inputs above | See Method | 8 December 2026 | `meta.json` est, share; `models.json` w, sref; computed in the page |
+
+### OpenRouter
+
+- **Models and list prices** come from the public API: `GET https://openrouter.ai/api/v1/models` and, for each open-weight model, its `endpoints` resource. Prices are converted from dollars per token to dollars per million tokens. Of the open-weight models listed, 150 have at least one paid endpoint and are kept; variants of one model (same canonical slug) are merged into one entry.
+- **Traffic, realized prices, cache-hit rates and speeds per provider** are not in that API. They were read by script from the data embedded in each public model page: tokens served so far in the UTC day, the effective input and output price buyers paid, the cache-hit rate, and the median throughput and latency over the last 30 minutes. Requests were made three at a time with a pause between them.
+- **Scaling to a day.** The token counts cover the UTC day so far. The pages were read when 41.9% of the day had passed, so every count is divided by 0.4191. A model's total also includes tokens on endpoints that are not in the paid price list (free variants).
+- **Terms.** OpenRouter publishes its rankings and Data API datasets under CC BY 4.0 with a citation line ([Data API documentation](https://openrouter.ai/docs/cookbook/administration/data-api)). The per-provider figures used here are not part of those datasets. OpenRouter's [terms of service](https://openrouter.ai/terms) (updated 31 August 2026) restrict copying site content with scripts, so anyone reusing `models.json` should read those terms first and should prefer the Data API where it covers the need. Credit line used on this site: "Source: OpenRouter (openrouter.ai), as of 8 December 2026".
+
+### Hugging Face and model sizes
+
+For each model OpenRouter links to a Hugging Face repository, the script reads `https://huggingface.co/api/models/{id}` (parameter counts by data type) and `{id}/resolve/main/config.json`. The size used comes from the first of these that gives one:
+
+| Source of the parameter count (`psrc`) | Models |
+|---|---:|
+| Hugging Face safetensors parameter count (dense model: every parameter is active) | 51 |
+| entered by hand from the model card or, where no card states it, from press reports | 43 |
+| parsed from the Hugging Face repository name (for example 480B-A35B) | 23 |
+| parsed from the model description OpenRouter publishes | 18 |
+| estimated from the layer and expert sizes in the Hugging Face config.json | 11 |
+| parsed from the model name and treated as dense | 4 |
+
+The 43 hand-entered sizes are listed in full in the [model table](https://siddhant1999.github.io/gpu-token-revenue/models.html) (source "by hand"). They were taken from model cards and, for a few models whose weights are not public, from press reports; they were not re-verified for these notes. 4 models have weights that could not be read from Hugging Face (gated or not yet published); the calculator shows them but leaves them out of the plan.
+
+### InferenceX (throughput)
+
+InferenceX is SemiAnalysis's open benchmark of inference engines on accelerators; its code is open source under Apache 2.0 ([repository](https://github.com/SemiAnalysisAI/InferenceX)). Rows were pulled from its public API (`/api/v1/availability`, then `/api/v1/benchmarks?model={key}`) for six GPUs and two traffic shapes: agentic coding traces and chat with 8k tokens in and 1k out. 2,856 runs passed the filters and 1,585 operating points are kept, across 20 benchmarked model keys and these engines: sglang, dynamo-sglang, trt, vllm, dynamo-trt, dynamo-vllm, llmd-vllm, tilert, tokenspeed.
+
+| Benchmark key | Model | GPUs with runs | Traffic shapes | Runs | Latest run |
+|---|---|---|---|---:|---|
+| dsr1 | DeepSeek R1 | H100, H200, B200, GB200 NVL72, B300, GB300 NVL72 | chat | 342 | 2026-10-22 |
+| dsv4 | DeepSeek V4 Pro | H200, B200, GB200 NVL72, B300, GB300 NVL72 | agentic and chat | 306 | 2026-10-29 |
+| dsv41flash | DeepSeek V4.1 Flash | H100, H200, B200, GB200 NVL72, B300, GB300 NVL72 | agentic | 176 | 2026-12-08 |
+| glm5 | GLM-5 | H200, B200, GB200 NVL72, B300, GB300 NVL72 | chat | 110 | 2026-07-16 |
+| glm5.1 | GLM-5.1 | B200, GB200 NVL72, GB300 NVL72 | agentic and chat | 18 | 2026-09-14 |
+| glm5.2 | GLM-5.2 | B200, GB200 NVL72, B300, GB300 NVL72 | agentic | 68 | 2026-12-07 |
+| glm5.3 | GLM-5.3 | B300, GB300 NVL72 | agentic | 19 | 2026-12-03 |
+| glm5.3flash | GLM-5.3 Flash | H100, H200, B200, GB200 NVL72, B300, GB300 NVL72 | agentic | 95 | 2026-12-08 |
+| gptoss120b | gpt-oss-120b | H100, H200, B200, GB200 NVL72 | chat | 96 | 2026-05-31 |
+| kimik2.5 | Kimi K2.5 | H200, B200, GB200 NVL72, B300, GB300 NVL72 | chat | 116 | 2026-08-07 |
+| kimik2.6 | Kimi K2.6 | B200 | chat | 3 | 2026-07-31 |
+| kimik3 | Kimi K3 | H200, B200, GB200 NVL72, B300, GB300 NVL72 | agentic | 55 | 2026-10-27 |
+| kimik3.1 | Kimi K3.1 Pro | B200, GB200 NVL72, B300, GB300 NVL72 | agentic | 104 | 2026-12-06 |
+| llama70b | Llama 3.3 70B | H100, H200, B200 | chat | 140 | 2025-10-29 |
+| minimaxm2.5 | MiniMax M2.5 | H100, H200, B200, GB200 NVL72, B300, GB300 NVL72 | chat | 135 | 2026-06-13 |
+| minimaxm3 | MiniMax M3 | H100, H200, B200, GB200 NVL72, B300, GB300 NVL72 | agentic and chat | 377 | 2026-10-27 |
+| minimaxm31flash | MiniMax M3.1 Flash | H100, H200, B200, GB200 NVL72, B300, GB300 NVL72 | agentic | 183 | 2026-12-04 |
+| musespark | Muse Spark Open | H200, B200, GB200 NVL72, B300, GB300 NVL72 | agentic | 70 | 2026-12-07 |
+| qwen3.5 | Qwen3.5 397B | H100, H200, B200, GB200 NVL72, B300, GB300 NVL72 | agentic and chat | 374 | 2026-11-28 |
+| qwen3.8next | Qwen3.8 Flash | H100, H200, B200, B300, GB300 NVL72 | agentic | 69 | 2026-12-07 |
+
+### GPU rental prices
+
+Published prices only; see [GPU rental prices](https://siddhant1999.github.io/gpu-token-revenue/research.html#rental) below for the rules and [every row with its source](https://siddhant1999.github.io/gpu-token-revenue/rental-prices.html). In short: the SAVRN AI index pages for the six GPUs were downloaded and their tables parsed (478 table rows; SAVRN publishes its datasets under CC BY 4.0, see its [data catalog](https://savrn.com/data-catalog)); the Impossible Cloud offers feed gave 50 offers; and 407 rows were transcribed from provider pricing pages, price APIs, broker rate cards and other trackers by Claude and its research subagents. Merging duplicates left 531 rows.
+
+## Data files
+| File | What it holds | Built from |
+|---|---|---|
+| [data/models.json](https://siddhant1999.github.io/gpu-token-revenue/data/models.json) | 150 models, each with its provider endpoints: list prices, traffic, realized prices, cache-hit rate, speed, uptime, routing weight | OpenRouter, Hugging Face |
+| [data/bench.json](https://siddhant1999.github.io/gpu-token-revenue/data/bench.json) | 111 groups of benchmark operating points by model key, GPU and traffic shape | InferenceX |
+| [data/quotes.json](https://siddhant1999.github.io/gpu-token-revenue/data/quotes.json) | 531 GPU rental price rows, each with its source link, date and whether it is counted | SAVRN, provider pages and feeds, brokers |
+| [data/meta.json](https://siddhant1999.github.io/gpu-token-revenue/data/meta.json) | Snapshot times, GPU definitions, the fitted scaling law and the fitted share model | derived |
+| [data/sources.json](https://siddhant1999.github.io/gpu-token-revenue/data/sources.json) | This page's source list in machine-readable form | written with these notes |
+| [data/README.md](https://siddhant1999.github.io/gpu-token-revenue/data/README.md) | Data dictionary: every field in the files above | written with these notes |
+
+The page fetches nothing else. All figures it shows are computed in the browser from the first four files.
+
+## Method
+The chain is: tokens per second per GPU × price per token = what a busy GPU earns; your share × the model's traffic ÷ capacity = how busy it is; earnings × fill − the GPU bill = margin.
+
+### 1. Does the model fit
+
+- Weights in GB are taken as the smaller of the published file size and parameters × GB per billion parameters: 0.55 at FP4, 1.05 at FP8, 2.05 at 16-bit.
+- A replica is the smallest of 1, 2, 4, 8 or 16 GPUs (HGX systems) or 1, 2, 4, 8, 16, 32, 64 or 72 GPUs (NVL72 racks) whose memory holds the weights with 25% of memory left free for the KV cache. That share is a setting.
+- GPU memory per GPU as entered: B300 288 GB, GB300 NVL72 288 GB, B200 180 GB, GB200 NVL72 186 GB, H200 141 GB, H100 80 GB.
+- Where a benchmark of the model on the same GPU exists, the replica is the setup the benchmark ran, with no memory arithmetic. H100 and H200 are sized at FP8 when there is no benchmark.
+
+### 2. Throughput
+
+- A benchmark run is dropped when its median time to first token is over 5 seconds. For each model, GPU and traffic shape the runs that are not beaten on every axis (speed per user, output per GPU, GPUs per replica, precision) are kept.
+- The operating point used is the highest-output run whose speed per user meets the floor. The default floor is the model's median speed on OpenRouter, held between 20 and 150 tokens per second.
+- Traffic shape is chosen per model: agentic when its market cache-hit rate is 60% or more, chat otherwise. It can be forced.
+- Where the throughput figure comes from, in order of preference:
+    1. **Measured**: a run of this model on this GPU. A run of a same-architecture checkpoint is labelled **sibling run**.
+    2. **Scaled**: a run on this GPU in a larger single-node setup, reused per GPU; or a run of the same model on another GPU, multiplied by the ratio of the two GPUs' constants in the scaling law below (and by 0.61 when FP8 is required but the run was FP4).
+    3. **Estimate**: the scaling law, for models with no run at all.
+- **Scaling law.** Fitted by least squares in logs to the best run of each benchmarked model on each GPU: output tokens per second per GPU = constant for the GPU × (active parameters in billions)^a × (total parameters in billions)^b.
+
+| Traffic shape | a (active) | b (total) | Points | Models | Typical error | Worst error | Input tokens per output token | Cache-hit rate |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Agentic coding | -1.028 | 0.0 | 58 | 12 | ×2 | ×5.7 | 133.2 | 96% |
+| Chat 8k in, 1k out | -0.618 | -0.475 | 47 | 10 | ×1.54 | ×2.9 | 8.0 | 0.0% |
+
+| Constant by GPU | H100 | H200 | B200 | GB200 NVL72 | B300 | GB300 NVL72 |
+|---|---:|---:|---:|---:|---:|---:|
+| Agentic coding | 841 | 2,756 | 10,250 | 16,050 | 15,730 | 28,150 |
+| Chat | 18,180 | 22,650 | 114,900 | 149,500 | 113,900 | 257,300 |
+
+An estimate is good to about a factor of two (agentic) or one and a half (chat). NVL72 racks ordered in fewer than 32 GPUs use the constant of the matching HGX system.
+
+### 3. Selling price
+
+- A fresh input token is billed at the input price, a cached one at the cache-read price (the input price where a provider has none), an output token at the output price.
+- The price level is a setting: the average of list prices weighted by the tokens each provider served (default), the median provider, the cheapest active provider, or one named provider's own prices. Median and cheapest look only at healthy standard-tier endpoints.
+
+### 4. What a GPU earns when busy
+
+Dollars per GPU-hour = 0.0036 × (fresh input tokens/s × input price + cached input tokens/s × cache price + output tokens/s × output price), with prices in dollars per million tokens and rates per GPU from the benchmark. A slider scales benchmark throughput down for deployments that do not reach it.
+
+### 5. How full the GPUs run
+
+Four ways to set demand:
+
+- **Estimated from your price and speed** (default): the share model in the next section, times the tokens on the model's standard-tier endpoints.
+- **A fixed share**: one percentage of every model's OpenRouter tokens. This was the only option before the share model and its default was 3%.
+- **Match a provider**: the tokens a named provider actually served on each model, at its prices.
+- **Fixed utilisation** or **sold out**: every GPU sells a set share of its benchmark capacity, wherever the demand comes from.
+
+For each model the number of replicas is the one that maximises margin: a replica is added only while the extra demand it serves pays for its GPUs. A model is called a thin market, and left out of the plan, when all of its OpenRouter traffic would not fill one replica.
+
+### 6. Best use of the GPUs
+
+The mix shown is the set of replicas across models that earns the most revenue from the GPU count, found exactly (a 0/1 knapsack over replicas). The GPUs count as already paid for, so a replica is kept even if it earns less than its GPUs cost; the page flags those and shows what renting only the paying GPUs would leave.
+
+### 7. What providers serve and earn
+
+- Revenue per provider and model = tokens per day × ((1 − f) × realized input price + f × realized output price), where f is the share of tokens that are output.
+- OpenRouter does not publish the split between input and output tokens per provider. f is assumed: 1 ÷ (9 + 130 × h³), where h is the model's cache-hit rate. That gives 8 input tokens per output token with no caching (the chat benchmark) and about 120 at a 96% hit rate (the agentic benchmark). It is an interpolation, not a measurement, and is the main reason provider revenue is quoted as good to about ±40%.
+- GPUs needed = tokens ÷ what one GPU of the selected type serves in a day at benchmark throughput, running full.
+
+## How your share of traffic is estimated
+**The question.** If you list a model at a given price and serve it at a given speed, what share of that model's OpenRouter tokens should you expect? The first version of the calculator assumed a flat 3% of every model. It now estimates the share per model.
+
+**What OpenRouter says about routing.** Its documentation ([provider selection](https://openrouter.ai/docs/guides/routing/provider-selection), [traffic routing for providers](https://openrouter.ai/docs/guides/providers/traffic-routing)) describes the default as a weighted random choice per request. Each endpoint's weight depends on its effective price (what buyers actually paid, cache discounts included, over the last 30 minutes), its speed, its time to first token, its error rate, how often it returns rate-limit errors, and whether its tool calls come back well formed. Endpoints close to the best get most of the traffic, the share falls quickly beyond that, and every endpoint keeps a little. Requests where the buyer has fixed a provider order, an allow or ignore list, a sort, or a bring-your-own key bypass this. The formula itself is not published.
+
+**The model.** Since the formula is not published, one was fitted to how tokens actually split between providers on 8 December 2026. For each model, each healthy standard-tier endpoint gets a weight:
+
+    weight = exp( bp × ln(effective price) + bs × ln(speed ÷ the model's median speed)
+                  + ba × [run by the model's author] + bd × (points of downtime in the last day)
+                  + effect of the provider )
+    share  = weight ÷ sum of weights over the model's endpoints
+
+- Effective price is dollars per million tokens at the model's market mix: (1 − f) × realized input price + f × realized output price, with f as in Method 7. Endpoints with no traffic use list prices at the model's cache-hit rate.
+- Speed is the median throughput OpenRouter reports for the endpoint. Downtime is 100 minus its uptime over the last day, capped at 10 points.
+- "Run by the model's author" marks first-party endpoints (for example Moonshot AI serving Kimi). Where the provider's name differs from the author's, the pairing is listed in `meta.json` under share.authorCloud.
+- The provider effect is one number per provider, shared across all the models it serves, shrunk towards zero (a ridge penalty of 0.3).
+- It is fitted by maximum likelihood on token shares (a conditional logit) over the 74 models that have at least two such endpoints and some traffic: 583 endpoints, 64 providers.
+
+| Coefficient | Fitted value | 90% interval (models resampled) | In words |
+|---|---:|---:|---|
+| bp, price | −1.17 | −1.43 to −0.97 | a provider 10% dearer than another gets about 11% less traffic |
+| bs, speed | 0.58 | 0.42 to 0.80 | a provider twice as fast gets about 49% more |
+| ba, author-run | 1.01 | 0.63 to 1.36 | the model author's own endpoint gets about 2.7× the weight |
+| bd, downtime | −0.16 | −0.30 to −0.12 | each point of downtime costs about 15% of traffic |
+
+Provider effects run from ×2.8 to ×0.3 relative to the middle provider; all 64 are in `meta.json` under share.fe, keyed by the provider names OpenRouter uses. They absorb whatever the model cannot see about a provider (traffic pinned to it by buyers, capacity, regions, features), so they are not a quality score.
+
+**Your share.** You are added to each model as one more endpoint: weight = k × exp(bp × ln(your effective price) + bs × ln(your speed ÷ median) + the middle provider's effect), share = your weight ÷ (your weight + everyone else's).
+
+- Your effective price is your chosen price level at the model's cache-hit rate. Your speed is the benchmark's speed per user at the chosen operating point (the speed floor for models with no benchmark), times the throughput slider.
+- Speed only counts between 0.48× and 1.6× the model's median, which is the range the middle 80% of real listings fall in. Benchmark speed is not measured the way OpenRouter measures speed, and some benchmark runs are several times faster than the middle provider; crediting that in full would read the fit outside its data.
+- k is your standing. The fit cannot know how a newcomer will do, so k is set from how real providers do against the model's prediction (below): **cautious** k = 0.263 (a quarter of real listings do worse), **typical** k = 0.674 (the middle), **strong** k = 1.56 (a quarter do better).
+- The share applies to the tokens on the model's standard-tier endpoints. Priority and flex tiers, free variants and private endpoints are left out.
+
+**How well it predicts.** Each of the 544 real, non-author listings was treated in turn as a newcomer of unknown standing, with the model fitted only on other models (ten folds). The prediction was then compared with the share that listing actually had.
+
+| Rule | Typical error | Within a factor of 2 | Within a factor of 3 |
+|---|---:|---:|---:|
+| This model, typical standing | ×2.18 | 45% | 65% |
+| Equal split between the providers | ×2.72 | 34% | 55% |
+| A flat 3% of every model | ×3.88 | 30% | 43% |
+
+So the model is better than either rule of thumb and still rough: about a third of the time it is off by more than a factor of three. Treat the cautious and strong settings as the honest range, not the typical figure as a forecast.
+
+**What it predicts for a newcomer** at market-average prices, on the 15 busiest models (8 × B300, default settings):
+
+| Model | Standard-tier providers now | Tokens per day they split | Cautious | Typical | Strong | Your effective price, $/M | Their middle price, $/M |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| DeepSeek V4.1 Flash 1017 | 46 | 8.85T | 0.6% | **1.6%** | 3.7% | $0.015 | $0.021 |
+| GLM 5.3 Flash | 34 | 2.46T | 0.9% | **2.3%** | 5.2% | $0.045 | $0.048 |
+| Hy4 flash | 4 | 1.67T | 2.6% | **6.5%** | 14% | $0.010 | $0.009 |
+| DeepSeek V4.1 Flash | 29 | 1.49T | 0.9% | **2.4%** | 5.4% | $0.027 | $0.031 |
+| Kimi K3.1 Pro | 24 | 990B | 1.0% | **2.6%** | 5.7% | $0.443 | $0.468 |
+| Amazon Ergo | 14 | 597B | 2.0% | **4.9%** | 11% | $0.116 | $0.141 |
+| MiniMax M3.1 Flash | 11 | 545B | 1.6% | **4.0%** | 8.8% | $0.034 | $0.054 |
+| GLM 5.3 | 40 | 396B | 0.7% | **1.8%** | 4.0% | $0.210 | $0.268 |
+| GLM 5.4 | 9 | 328B | 3.3% | **8.0%** | 17% | $0.373 | $0.387 |
+| Hy4 | 3 | 297B | 4.6% | **11%** | 22% | $0.072 | $0.088 |
+| DeepSeek V4 Flash 0731 | 19 | 289B | 1.4% | **3.6%** | 7.9% | $0.060 | $0.072 |
+| MiMo-V2.6-Flash | 4 | 248B | 4.2% | **10%** | 21% | $0.019 | $0.036 |
+| DeepSeek V4 Flash 0423 | 10 | 216B | 3.2% | **7.9%** | 17% | $0.048 | $0.072 |
+| Inkling 2 Small | 7 | 164B | 3.3% | **8.0%** | 17% | $0.042 | $0.050 |
+| Qwen4 35B A3B | 8 | 153B | 3.9% | **9.5%** | 20% | $0.015 | $0.016 |
+
+Across all 150 models the typical share runs from 10% (lower quartile) to 29% (upper quartile), median 21%, because most models have only a handful of providers. Weighted by traffic the average is 3.5%: the old flat 3% was about right on average and wrong model by model, too high on the crowded models and too low on the rest.
+
+**Limits of the share model.**
+
+- One day. It is fitted to a single partial UTC day of traffic. Shares move from day to day, and the fit has not been tested on another day.
+- It describes providers that are already listed and running. Getting accepted, being added to a model and ramping up are not modelled.
+- It is observational. Effective price is partly a result of traffic (endpoints that attract cache-heavy sessions look cheaper), so the price coefficient mixes cause and effect. With list prices in place of effective prices the fitted price coefficient is weaker (about −0.8 in an exploratory fit) and the fit is worse.
+- It cannot see what pins traffic to particular providers: provider lists and sorts set by buyers, bring-your-own keys, data-retention requirements, regions, tool-calling quality. Those end up in the provider effects and in the spread between cautious and strong.
+- 76 of the 150 models have a single standard-tier provider today. For those the split rests on how traffic divides in models with two or three providers (0.5% of all tokens are on single-provider models).
+- A newcomer is assumed to take traffic from every current provider in proportion to its share.
+- In exploratory fits precision (FP4 against FP8) showed no clear effect on share, supporting tools and offering the full context window each helped a little, and the effect of cache pricing was unstable. None of these is in the model, so the calculator does not reward or penalise them.
+
+## GPU rental prices
+Every row is one published offer: provider, offer, contract length, US dollars per GPU-hour, the smallest order it is published for, where it is published, when it was last seen, and how it was read. Node, instance and rack prices are divided by their GPU count. The same price seen by several reads is one row. [All 531 rows](https://siddhant1999.github.io/gpu-token-revenue/rental-prices.html).
+
+**How rows were read**, most trusted first:
+
+1. A provider's own machine-readable offers feed (Impossible Cloud, 47 rows after merging; the feed was stamped 7 November 2026 when it was read).
+2. A provider page or price API read directly on 8 December 2026. The first reads were done by research subagents and were lossy in places, so the pages the typical prices lean on were read a second time by Claude; that second read caught offers the first had missed (Civo's term prices, DigitalOcean's 12-month B300 price).
+3. The SAVRN table, when its own last check found the price on the provider's page or in a feed.
+4. Other price trackers.
+
+**Which rows count.** A row feeds the typical price only if it has a price, sits in one of the contract buckets below, and none of the following applies. Rows that do not count stay in the file with the reason.
+
+| Reason a priced row is left out | Rows |
+|---|---:|
+| not seen on the provider page lately | 62 |
+| no longer on the provider's page | 29 |
+| superseded by a newer read of the provider's page | 19 |
+| the tracker saw a different price at its last check | 18 |
+| a "from" price | 12 |
+| reported by another tracker; not confirmed on the provider's page | 10 |
+| managed inference, not a GPU you can rent | 9 |
+| PCIe card, not the SXM/HGX part | 9 |
+| not verified | 7 |
+| a contract disclosed in a filing, not an open offer | 7 |
+| sold out | 6 |
+| an estimate, not an offer | 4 |
+| read from a page copy more than three weeks old | 2 |
+| a tracker's own discount arithmetic | 2 |
+
+That leaves 284 counted rows of 480 priced: 196 confirmed by a direct read of the provider's page or feed, 88 resting on the tracker table alone. 51 more rows have no public price (sold on request).
+
+**Contract buckets.** Spot (including offers that can be preempted by default), on demand, weeks to 6 months, 1 year, 2 years, 3 years, 4 to 5 years, and "reserved, length not published" (listed in the rental table, not used in the contract comparison).
+
+**Typical price** for an order of N GPUs at a contract length: take the counted rows whose smallest order is N or less; keep each provider's lowest; take the median across providers, leaving out hyperscalers and peer-to-peer marketplaces unless nothing else is published (spot uses everyone). Block offers are taken to be sold whole. The range shown is every counted price open to that order.
+
+**Commitment** in the contract table is price × GPUs × every hour of the term (8,760 hours a year; 5 years for the 4-to-5-year bucket). Margin at each contract length reruns the whole calculation at that price with today's token revenue held flat.
+
+## Checks that were run
+- **Two implementations.** The calculation exists twice: the JavaScript in the page and an independent Python version. For 48 settings covering every GPU, demand mode and price level, 163,536 values (per-model throughput, prices, share, demand, revenue, margin, the mix, provider totals) were compared: 0 mismatches.
+- **These notes are generated.** Every number on this page is computed from the data files by that Python version when the notes are built, so the notes cannot drift from the calculator.
+- **Contract prices.** The typical price the page shows for every GPU, order size and contract length (216 values) was read from the rendered page and compared with the Python version on 8 December 2026: all equal.
+- **Share model.** The optimiser was checked against an independent one (same coefficients to five decimals), and every endpoint weight in `models.json` can be recomputed from the published fields.
+- **Not checked.** Hand-entered model sizes; rental rows that rest on the tracker alone; the traffic extrapolation against a full day (an earlier spot check against OpenRouter's daily totals for the top models put it within about ±40%, and is not part of the build).
+
+## Results at the snapshot
+### Margin by GPU and contract length
+
+The default order for each GPU at the typical published price for each contract length, with market-average token prices and a typical share. "–" means no published price is open to that order size.
+
+**8 × B300**
+
+| Contract | Typical price per GPU-hour | Published range | Based on | GPU bill per day | Margin per day | You commit to |
+|---|---:|---:|---:|---:|---:|---:|
+| Spot | $6.17 | $5.40 to $8.99 | 9 prices, 7 providers | $1,185 | $4,373 | nothing |
+| On demand | $9.95 | $6.94 to $18.80 | 17 prices, 10 providers | $1,910 | $3,647 | nothing |
+| Weeks to 6 months | $9.89 | $7.80 to $16.15 | 5 prices, 3 providers | $1,899 | $3,659 | nothing |
+| 1 year | $7.88 | $6.49 to $12.74 | 6 prices, 5 providers | $1,513 | $4,045 | $552,230 |
+| 2 years | $7.65 | $5.99 to $10.39 | 4 prices, 4 providers | $1,469 | $4,089 | $1.07M |
+| 3 years | $7.19 | $5.49 to $8.88 | 2 prices, 2 providers | $1,380 | $4,177 | $1.51M |
+| 4 to 5 years | – | – | – | – | – | from 64 GPUs: $4.32 at Impossible Cloud |
+
+**72 × GB300 NVL72**
+
+| Contract | Typical price per GPU-hour | Published range | Based on | GPU bill per day | Margin per day | You commit to |
+|---|---:|---:|---:|---:|---:|---:|
+| Spot | $7.96 | one price | 1 price, 1 provider | $13,755 | $12,420 | nothing |
+| On demand | $15.93 | one price | 1 price, 1 provider | $27,527 | −$1,352 | nothing |
+| Weeks to 6 months | – | – | – | – | – | none published |
+| 1 year | $14.66 | one price | 1 price, 1 provider | $25,332 | $843 | $9.25M |
+| 2 years | $11.95 | one price | 1 price, 1 provider | $20,650 | $5,526 | $15.07M |
+| 3 years | – | – | – | – | – | from 2160 GPUs: $6.25 at Astra Intellectus |
+| 4 to 5 years | – | – | – | – | – | none published |
+
+**8 × B200**
+
+| Contract | Typical price per GPU-hour | Published range | Based on | GPU bill per day | Margin per day | You commit to |
+|---|---:|---:|---:|---:|---:|---:|
+| Spot | $5.12 | $4.23 to $9.46 | 10 prices, 8 providers | $983 | $1,777 | nothing |
+| On demand | $8.25 | $5.50 to $14.38 | 17 prices, 12 providers | $1,584 | $1,176 | nothing |
+| Weeks to 6 months | $7.10 | $6.20 to $14.21 | 6 prices, 2 providers | $1,363 | $1,397 | nothing |
+| 1 year | $5.35 | $4.21 to $11.12 | 6 prices, 4 providers | $1,027 | $1,733 | $374,928 |
+| 2 years | $5.70 | $3.99 to $7.83 | 3 prices, 3 providers | $1,094 | $1,666 | $798,912 |
+| 3 years | $4.64 | $3.79 to $7.09 | 3 prices, 2 providers | $891 | $1,869 | $975,514 |
+| 4 to 5 years | – | – | – | – | – | from 16 GPUs: $3.70 at GPU Rentals |
+
+**72 × GB200 NVL72**
+
+| Contract | Typical price per GPU-hour | Published range | Based on | GPU bill per day | Margin per day | You commit to |
+|---|---:|---:|---:|---:|---:|---:|
+| Spot | $6.22 | one price | 1 price, 1 provider | $10,748 | $11,279 | nothing |
+| On demand | $11.88 | $9.99 to $31.10 | 4 prices, 2 providers | $20,529 | $1,499 | nothing |
+| Weeks to 6 months | $10.58 | one price | 1 price, 1 provider, hyperscalers only | $18,282 | $3,745 | nothing |
+| 1 year | $17.31 | $17.31 to $19.90 | 2 prices, 1 provider, hyperscalers only | $29,912 | −$11,694 | $10.92M |
+| 2 years | – | – | – | – | – | none published |
+| 3 years | $11.90 | $11.90 to $13.68 | 2 prices, 1 provider, hyperscalers only | $20,563 | $1,464 | $22.52M |
+| 4 to 5 years | – | – | – | – | – | none published |
+
+**8 × H200**
+
+| Contract | Typical price per GPU-hour | Published range | Based on | GPU bill per day | Margin per day | You commit to |
+|---|---:|---:|---:|---:|---:|---:|
+| Spot | $3.35 | $2.29 to $6.36 | 9 prices, 8 providers | $643 | $980 | nothing |
+| On demand | $5.35 | $3.00 to $10.60 | 23 prices, 16 providers | $1,027 | $596 | nothing |
+| Weeks to 6 months | $3.72 | $3.29 to $7.90 | 6 prices, 2 providers | $714 | $909 | nothing |
+| 1 year | $4.33 | $3.19 to $7.31 | 6 prices, 4 providers | $831 | $792 | $303,446 |
+| 2 years | $4.32 | $3.09 to $5.55 | 2 prices, 2 providers | $829 | $794 | $605,491 |
+| 3 years | $2.99 | $2.99 to $5.28 | 3 prices, 1 provider | $574 | $1,049 | $628,618 |
+| 4 to 5 years | – | – | – | – | – | none published |
+
+**8 × H100**
+
+| Contract | Typical price per GPU-hour | Published range | Based on | GPU bill per day | Margin per day | You commit to |
+|---|---:|---:|---:|---:|---:|---:|
+| Spot | $2.78 | $1.54 to $6.59 | 14 prices, 11 providers | $534 | $862 | nothing |
+| On demand | $4.41 | $2.50 to $12.29 | 33 prices, 19 providers | $847 | $549 | nothing |
+| Weeks to 6 months | $3.12 | $2.79 to $5.97 | 6 prices, 2 providers | $599 | $796 | nothing |
+| 1 year | $3.73 | $2.69 to $8.03 | 8 prices, 4 providers | $716 | $679 | $261,398 |
+| 2 years | $3.40 | $2.59 to $4.21 | 2 prices, 2 providers | $653 | $742 | $476,544 |
+| 3 years | $2.49 | $2.49 to $5.40 | 5 prices, 1 provider | $478 | $917 | $523,498 |
+| 4 to 5 years | – | – | – | – | – | none published |
+
+### The same GPUs under each share assumption
+
+| Setup, on demand | GPU price per hour | Cautious share | Typical share | Strong share | Old flat 3% |
+|---|---:|---:|---:|---:|---:|
+| 8 × B300 | $9.95 | $1,434 | $3,647 | $3,647 | $3,647 |
+| 72 × GB300 NVL72 | $15.93 | −$17,873 | −$1,352 | $14,617 | −$4,316 |
+| 8 × B200 | $8.25 | $990 | $1,176 | $2,979 | $1,709 |
+| 72 × GB200 NVL72 | $11.88 | −$9,720 | $1,499 | $17,662 | $111 |
+| 8 × H200 | $5.35 | $45 | $596 | $1,219 | −$277 |
+| 8 × H100 | $4.41 | $5 | $549 | $899 | −$250 |
+| 72 × B300 | $9.95 | −$4,442 | $7,235 | $19,415 | $7,219 |
+| 72 × B200 | $8.25 | −$3,623 | $4,819 | $12,414 | $5,756 |
+| 72 × H200 | $5.35 | −$4,583 | −$1,763 | $547 | −$4,921 |
+| 72 × H100 | $4.41 | −$4,572 | −$2,454 | −$28 | −$4,722 |
+
+### Models ranked for 8 × B300
+
+At $9.95 per GPU-hour, market-average prices, typical share. Each row sizes one model on its own. 150 models fit, 51 are worth serving (priced, weights openly available, enough traffic to fill a replica).
+
+| Model | Throughput from | Replicas × GPUs | Tokens/s per GPU, in / out | Price $/M, in / out / cached | Earns per GPU-hour when full | OpenRouter tokens per day | Your share | Filled | Revenue per day | Margin per day |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Kimi K3.1 Pro | measured, agentic | 1 × 8 FP4 | 23.9k / 184 | $1.71 / $9.88 / $0.198 | $28.95 | 1.07T | 2.6% | 100% | $5,558 | $3,647 |
+| DeepSeek V3.2 | estimate, agentic | 1 × 2 FP4 | 51.2k / 384 | $0.267 / $0.614 / $0.133 | $26.43 | 36.3B | 18% | 72% | $910 | $433 |
+| Amazon Ergo | estimate, agentic | 2 × 4 FP4 | 34.1k / 256 | $0.988 / $2.97 / $0.035 | $11.97 | 597B | 4.9% | 100% | $2,298 | $388 |
+| Qwen3.8 Flash | measured, agentic | 1 × 1 FP4 | 291.4k / 3,225 | $0.150 / $0.470 / $0.016 | $30.25 | 75.4B | 28% | 82% | $593 | $354 |
+| GLM 4.7 Flash | estimate, chat | 1 × 1 FP4 | 89.6k / 11.2k | $0.060 / $0.400 / $0.060 | $35.65 | 12.4B | 37% | 53% | $451 | $212 |
+| Qwen3.5-122B-A10B | estimate, chat | 1 × 1 FP4 | 22.2k / 2,769 | $0.260 / $2.08 / $0.260 | $41.47 | 2.16B | 43% | 43% | $431 | $192 |
+| Qwen3.6 27B | estimate, chat | 1 × 1 FP4 | 24.1k / 3,010 | $0.315 / $2.89 / $0.215 | $58.65 | 5.58B | 13% | 30% | $419 | $181 |
+| GLM 4.7 | estimate, chat | 1 × 1 FP4 | 6,549 / 819 | $0.495 / $1.96 / $0.094 | $17.45 | 5.04B | 14% | 100% | $419 | $180 |
+| Hy4 | estimate, agentic | 4 × 2 FP4 | 38.3k / 288 | $0.697 / $2.09 / $0.035 | $10.85 | 297B | 11% | 100% | $2,083 | $173 |
+| Gemma 4 31B | estimate, chat | 2 × 1 FP4 | 21.2k / 2,645 | $0.129 / $0.368 / $0.092 | $13.29 | 90.6B | 5.5% | 100% | $638 | $160 |
+| DeepSeek V4 Flash 0423 | estimate, agentic | 1 × 1 FP4 | 150.0k / 1,126 | $0.084 / $0.200 / $0.026 | $15.98 | 225B | 7.9% | 100% | $384 | $145 |
+| Gemma 4 26B A4B  | estimate, chat | 1 × 1 FP4 | 82.3k / 10.3k | $0.088 / $0.287 / $0.048 | $36.64 | 63.6B | 5.3% | 42% | $369 | $130 |
+| DeepSeek V4 Flash 0731 | estimate, agentic | 1 × 1 FP4 | 150.0k / 1,126 | $0.101 / $0.267 / $0.030 | $19.08 | 295B | 3.6% | 79% | $360 | $121 |
+| DeepSeek V4.1 Flash | measured, agentic | 1 × 2 FP4 | 218.7k / 1,548 | $0.170 / $0.682 / $0.006 | $12.69 | 1.53T | 2.4% | 93% | $569 | $92 |
+| Inkling 2 Small | estimate, agentic | 1 × 2 FP4 | 113.8k / 855 | $0.209 / $0.696 / $0.030 | $17.51 | 171B | 8.0% | 66% | $553 | $76 |
+
+### What providers serve and earn
+
+Open-weight models only, paid traffic through OpenRouter, 8 December 2026. 66 providers carried traffic: about 20.7T tokens and an estimated $1.40M of token revenue a day. The five largest by tokens carry 34% of the tokens. Revenue is an estimate, good to about ±40% (Method 7).
+
+| Provider | Models | Tokens per day | Share of tokens | Revenue per day, est. | List price vs market | Speed vs market | B300s needed | Revenue per GPU-hour |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| InferenceNet | 10 | 819B | 4.0% | $109,015 | 0.92× | 0.89× | 148 | $30.70 |
+| Together | 20 | 920B | 4.4% | $102,465 | 1.31× | 1.18× | 159 | $26.89 |
+| Fireworks | 13 | 689B | 3.3% | $78,490 | 1.31× | 1.21× | 87 | $37.69 |
+| Relace | 12 | 1.13T | 5.5% | $76,929 | 0.73× | 1.04× | 123 | $26.02 |
+| Amazon Bedrock | 13 | 320B | 1.5% | $74,376 | 1.47× | 1.56× | 113 | $27.33 |
+| Wafer | 11 | 966B | 4.7% | $73,292 | 0.87× | 0.98× | 160 | $19.07 |
+| Modal | 12 | 356B | 1.7% | $71,235 | 1.27× | 1.28× | 84 | $35.22 |
+| DeepInfra | 68 | 2.00T | 9.6% | $64,056 | 0.91× | 0.83× | 127 | $20.98 |
+| Parasail | 40 | 294B | 1.4% | $62,495 | 1.10× | 1.07× | 67 | $39.06 |
+| Nebius | 20 | 309B | 1.5% | $52,407 | 1.24× | 1.65× | 36 | $59.86 |
+| Moonshot AI | 4 | 103B | 0.5% | $46,177 | 1.22× | 0.76× | 34 | $56.77 |
+| CoreWeave | 22 | 613B | 3.0% | $40,180 | 1.02× | 1.26× | 102 | $16.34 |
+| Cohere | 12 | 1.29T | 6.2% | $34,141 | 0.87× | 0.92× | 122 | $11.66 |
+| DigitalOcean | 14 | 407B | 2.0% | $31,404 | 0.97× | 1.14× | 39 | $33.89 |
+| Particle AI | 3 | 979B | 4.7% | $28,493 | 0.85× | 1.15× | 41 | $29.26 |
+| DeepSeek | 2 | 1.06T | 5.1% | $27,525 | 0.78× | 0.99× | 23 | $48.87 |
+| Friendli | 5 | 76.8B | 0.4% | $25,400 | 1.40× | 0.98× | 26 | $41.26 |
+| River | 7 | 629B | 3.0% | $25,189 | 0.80× | 0.95× | 42 | $24.89 |
+| Z.AI | 12 | 125B | 0.6% | $24,259 | 1.17× | 0.42× | 35 | $28.64 |
+| Morph | 4 | 778B | 3.8% | $24,153 | 0.91× | 1.21× | 21 | $48.32 |
+| BaseTen | 15 | 254B | 1.2% | $22,389 | 1.21× | 1.32× | 36 | $26.12 |
+| PrimeIntellect | 13 | 350B | 1.7% | $21,617 | 1.08× | 1.12× | 24 | $37.67 |
+| Alibaba | 21 | 259B | 1.3% | $21,096 | 1.26× | 0.85× | 19 | $46.37 |
+| Inferact vLLM | 2 | 74.7B | 0.4% | $21,055 | 0.96× | 1.35× | 20 | $43.80 |
+| Tencent | 6 | 1.58T | 7.6% | $20,808 | 0.92× | 0.97× | 87 | $9.99 |
+
+### Typical published rental price by order size
+
+Dollars per GPU-hour, typical price with the published range in brackets. "–" means nothing is published for that order size.
+
+**B300**
+
+| Contract | 1 GPU | 8 GPUs | 72 GPUs |
+|---|---:|---:|---:|
+| Spot | $6.17 ($5.75 to $8.99) | $6.17 ($5.40 to $8.99) | $6.17 ($5.40 to $8.99) |
+| On demand | $9.95 ($6.94 to $15.24) | $9.95 ($6.94 to $18.80) | $9.95 ($6.94 to $18.80) |
+| Weeks to 6 months | $11.60 ($9.89 to $13.30) | $9.89 ($7.80 to $16.15) | $9.89 ($6.40 to $16.15) |
+| 1 year | $10.34 ($7.94 to $12.74) | $7.88 ($6.49 to $12.74) | $7.78 ($6.25 to $12.74) |
+| 2 years | $10.39 (one price) | $7.65 ($5.99 to $10.39) | $7.25 ($5.99 to $10.39) |
+| 3 years | – | $7.19 ($5.49 to $8.88) | $5.25 ($4.85 to $8.88) |
+| 4 to 5 years | – | – | $4.47 ($4.32 to $4.89) |
+
+**GB300 NVL72**
+
+| Contract | 8 GPUs | 72 GPUs |
+|---|---:|---:|
+| Spot | $7.96 (one price) | $7.96 (one price) |
+| On demand | $15.93 (one price) | $15.93 (one price) |
+| Weeks to 6 months | – | – |
+| 1 year | $14.66 (one price) | $14.66 (one price) |
+| 2 years | $11.95 (one price) | $11.95 (one price) |
+| 3 years | – | – |
+| 4 to 5 years | – | – |
+
+**B200**
+
+| Contract | 1 GPU | 8 GPUs | 64 GPUs |
+|---|---:|---:|---:|
+| Spot | $4.65 ($4.23 to $7.49) | $5.12 ($4.23 to $9.46) | $5.12 ($4.23 to $9.46) |
+| On demand | $7.99 ($5.50 to $11.48) | $8.25 ($5.50 to $14.38) | $8.25 ($5.50 to $14.38) |
+| Weeks to 6 months | $7.99 ($7.99 to $8.69) | $7.10 ($6.20 to $14.21) | $7.99 ($6.20 to $14.21) |
+| 1 year | $9.60 (one price) | $5.35 ($4.21 to $11.12) | $6.20 ($4.21 to $11.12) |
+| 2 years | $7.83 (one price) | $5.70 ($3.99 to $7.83) | $5.74 ($3.99 to $7.83) |
+| 3 years | – | $4.64 ($3.79 to $7.09) | $4.11 ($3.79 to $7.09) |
+| 4 to 5 years | – | – | $3.70 (one price) |
+
+**GB200 NVL72**
+
+| Contract | 8 GPUs | 72 GPUs |
+|---|---:|---:|
+| Spot | $6.22 (one price) | $6.22 (one price) |
+| On demand | $11.88 ($9.99 to $31.10) | $11.88 ($9.99 to $31.10) |
+| Weeks to 6 months | – | $10.58 (one price) |
+| 1 year | $17.31 ($17.31 to $19.90) | $17.31 ($17.31 to $19.90) |
+| 2 years | – | – |
+| 3 years | $11.90 ($11.90 to $13.68) | $11.90 ($11.90 to $13.68) |
+| 4 to 5 years | – | – |
+
+**H200**
+
+| Contract | 1 GPU | 8 GPUs | 64 GPUs |
+|---|---:|---:|---:|
+| Spot | $3.00 ($2.29 to $4.99) | $3.35 ($2.29 to $6.36) | $3.35 ($2.29 to $6.36) |
+| On demand | $5.29 ($3.49 to $8.14) | $5.35 ($3.00 to $10.60) | $5.35 ($3.00 to $10.60) |
+| Weeks to 6 months | $3.72 ($3.29 to $4.99) | $3.72 ($3.29 to $7.90) | $3.72 ($3.29 to $7.90) |
+| 1 year | $3.40 ($3.19 to $6.81) | $4.33 ($3.19 to $7.31) | $3.40 ($3.19 to $7.31) |
+| 2 years | $4.32 ($3.09 to $5.55) | $4.32 ($3.09 to $5.55) | $3.16 ($3.09 to $5.55) |
+| 3 years | $2.99 (one price) | $2.99 ($2.99 to $5.28) | $2.99 ($2.99 to $5.28) |
+| 4 to 5 years | – | – | – |
+
+**H100**
+
+| Contract | 1 GPU | 8 GPUs | 64 GPUs |
+|---|---:|---:|---:|
+| Spot | $2.47 ($1.54 to $4.29) | $2.78 ($1.54 to $6.59) | $2.78 ($1.54 to $6.59) |
+| On demand | $4.40 ($2.50 to $6.88) | $4.41 ($2.50 to $12.29) | $4.41 ($2.50 to $12.29) |
+| Weeks to 6 months | $3.12 ($2.79 to $5.97) | $3.12 ($2.79 to $5.97) | $3.16 ($2.79 to $5.97) |
+| 1 year | $3.26 ($2.69 to $5.17) | $3.73 ($2.69 to $8.03) | $2.80 ($1.89 to $8.03) |
+| 2 years | $3.40 ($2.59 to $4.21) | $3.40 ($2.59 to $4.21) | $3.40 ($2.59 to $4.21) |
+| 3 years | $2.49 (one price) | $2.49 ($2.49 to $5.40) | $2.49 ($2.49 to $5.40) |
+| 4 to 5 years | – | – | – |
+
+## Findings
+What the snapshot shows. Each point is a reading of the tables above, on one day.
+
+1. **Traffic is concentrated.** Five models (DeepSeek V4.1 Flash 1017, GLM 5.3 Flash, Hy4 flash, DeepSeek V4.1 Flash, Kimi K3.1 Pro) carry 77% of all open-weight tokens on OpenRouter, and the 11 models with 16 or more providers carry 74%. Half of the models (76 of 150) are served by a single standard-tier provider.
+2. **Demand, not throughput, is usually the limit.** For 8 × B300, 37 of the 51 models worth serving are limited by the demand a typical newcomer would win, not by what the GPUs can serve. The best single model, Kimi K3.1 Pro, is one that would fill its GPUs.
+3. **At typical on-demand prices and a typical share, 5 of the 6 default setups clear their GPU bill** (the exception: 72 × GB300 NVL72). With a cautious share 4 do; with a strong one 6 do. In 2 of the 6 the cautious-to-strong range runs from a loss to a profit.
+4. **Order size moves the rental price as much as contract length.** For B300 at 8 GPUs the typical price is $9.95 on demand, $7.88 for 1 year and $7.19 for 3 years. At 72 GPUs the 3-year price is $5.25. Most capacity for a year or longer is sold by quote, so published term prices are the visible edge of that market.
+5. **GB300 NVL72 racks are sold almost entirely by quote.** 35 GB300 rows were found; 5 of them count. For a 72-GPU rack there is one published price, $15.93, on demand, and none at all for 3 years.
+6. **A flat share assumption hides most of the answer.** The typical estimated share for a newcomer ranges from about 1.6% on the busiest model to 21% on the median model. Price matters (elasticity about −1.2), speed matters less (about 0.6), and the model's author keeps an advantage of about 2.7×.
+7. **Provider revenue on open-weight models is spread out.** The five largest earners take 31% of an estimated $1.40M a day; the largest single provider earns about $109,000 a day.
+
+## Uncertain, contested or unverified
+- **One day.** Prices, traffic and rental offers are from a single day. Token prices on popular open models have fallen quickly, and rental prices change often.
+- **Traffic is extrapolated** from the first 42% of a UTC day and assumed flat over the day. A GPU shown as 100% full would need headroom for peaks.
+- **Share of traffic** is the weakest input. See the limits of the share model above. The estimate assumes you are already an accepted, listed, healthy provider.
+- **Throughput estimates** from the scaling law are good to about a factor of two, and benchmarks are tuned runs that a first deployment may not reach.
+- **Provider revenue** depends on an assumed split between input and output tokens, and is good to about ±40%.
+- **Model sizes entered by hand** (43 models) were not re-verified, and a few describe models whose weights are not public.
+- **Rental prices** are published prices. Negotiated prices, prepayment, take-or-pay terms, egress, storage and support are not costed. 88 counted rows rest on the tracker table alone. Hand-read rows go stale.
+- **Not modelled at all:** engineering and operations cost, idle time between contracts, cache-hit rates lower than the benchmark's, price moves over the life of a contract, and being accepted by OpenRouter in the first place.
+- **Where sources disagreed**, the direct read of the provider's own page was used and the other row kept with the reason. One example: Hyperstack's rate card showed $10.00 for B300 on 7 December while its own guide still said $7.40; $10.00 is used.
+
+## Context: how a provider gets traffic on OpenRouter
+From OpenRouter's own pages, read on 8 December 2026. This is background for the "not modelled" items above.
+
+- **Applying.** The [provider application](https://openrouter.ai/providers/apply) describes five steps: apply (about 15 minutes), review of API compatibility, reliability, pricing and performance, an intro call after a mutual NDA, a security questionnaire and provider terms, then going live with test traffic. Required: an OpenAI-compatible chat completions API with streaming and token usage, a models endpoint listing price, context length, maximum output, features and data-centre locations, monthly invoicing to OpenRouter, a published privacy and data policy, and a work email address. SOC 2 and zero data retention are described as helpful, not required.
+- **Listing models.** The [provider guide](https://openrouter.ai/docs/guides/community/for-providers) says new models are staged as hidden endpoints, run through baseline tests, and unhidden once the tests pass, a price is set and the provider already has a launched endpoint.
+- **Uptime.** The same guide defines uptime as successful requests over total requests, leaving out user errors, counted once an endpoint has 100 requests. Routing treats 95% or more as normal, 80 to 94% as degraded and below 80% as down.
+- **Routing.** See the share section above. A provider far worse than its peers on errors or rate limits gets no traffic until it recovers, and a new or low-traffic endpoint starts out treated like a typical peer.
+
+## Terms, licences and attribution
+- **OpenRouter.** Credit: "Source: OpenRouter (openrouter.ai), as of 8 December 2026". Its rankings and Data API datasets are CC BY 4.0; the per-provider figures here were read from public model pages by script, which its terms of service restrict. Read those terms before reusing `models.json`.
+- **InferenceX by SemiAnalysis.** Open source under Apache 2.0. Credit: "Source: SemiAnalysis InferenceX".
+- **SAVRN.** © SAVRN, published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes made here: rows were merged with direct reads of provider pages, normalised to US dollars per GPU-hour, tagged by contract length and order size, and filtered. Records SAVRN took from other publishers keep those publishers' terms.
+- **Hugging Face** model metadata is read from its public API; each model keeps its own licence.
+- **Provider pricing pages** belong to the providers. Each rental row links to the page it was read from. Names and trademarks belong to their owners.
+- **This site.** No licence has been chosen yet for the site's own code or for the figures derived here.
+
+## For software agents
+- Start with [llms.txt](https://siddhant1999.github.io/gpu-token-revenue/llms.txt). This page as Markdown is [llms-full.txt](https://siddhant1999.github.io/gpu-token-revenue/llms-full.txt).
+- Provenance in JSON: [data/sources.json](https://siddhant1999.github.io/gpu-token-revenue/data/sources.json). Field definitions: [data/README.md](https://siddhant1999.github.io/gpu-token-revenue/data/README.md).
+- The calculator page needs JavaScript; its inputs are the four JSON files under [data/](https://siddhant1999.github.io/gpu-token-revenue/data/meta.json) and its outputs at default settings are the tables on this page.
+- Static listings: [every rental price with its source](https://siddhant1999.github.io/gpu-token-revenue/rental-prices.html) and [every model with where its size, traffic and throughput come from](https://siddhant1999.github.io/gpu-token-revenue/models.html).
+- When quoting a figure, give the snapshot date (8 December 2026) and say it is an estimate. Source repository: [github.com/siddhant1999/gpu-token-revenue](https://github.com/siddhant1999/gpu-token-revenue).
+
+*Generated 2026-12-08 13:48 UTC from the data files of that snapshot.*

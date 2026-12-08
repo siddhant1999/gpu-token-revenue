@@ -1,0 +1,38 @@
+# GPU token revenue calculator
+
+> A calculator for renting NVIDIA GPUs (B300, GB300 NVL72, B200, GB200 NVL72, H200, H100) and selling open-weight model inference by the token through OpenRouter. It sizes every model against the hardware, prices it at provider rates, estimates the share of traffic a new provider would win, and compares the result with published GPU rental prices by contract length. Everything is a snapshot of 8 December 2026; figures are estimates.
+
+The calculator at https://siddhant1999.github.io/gpu-token-revenue/ needs JavaScript. Everything it uses and shows at default settings is in the pages and files below, which do not.
+
+Key facts at the snapshot:
+
+- 150 open-weight models, 820 provider endpoints, about 20.7T tokens a day through OpenRouter; 531 GPU rental price rows from 59 providers.
+- Default answer: 8 × B300 at $9.95 per GPU-hour would take in about $5,558 a day against a GPU bill of $1,910 (margin $3,647), with a typical estimated share; $1,434 to $3,647 across cautious and strong shares.
+- Share of traffic is estimated from price and speed with a model fitted to the day's traffic (price elasticity −1.17, speed 0.58); out of sample it is within a factor of two 45% of the time.
+- Made with Claude (Anthropic) for the site owner; not independently audited; not affiliated with OpenRouter, SemiAnalysis, SAVRN or any provider.
+
+## Documentation
+
+- [Sources, method and research notes](https://siddhant1999.github.io/gpu-token-revenue/research.html): where every number comes from, the method, the share model and its accuracy, results, findings, limits, terms
+- [The same notes as Markdown](https://siddhant1999.github.io/gpu-token-revenue/llms-full.txt)
+- [Data dictionary](https://siddhant1999.github.io/gpu-token-revenue/data/README.md): every field in the data files
+- [Source list as JSON](https://siddhant1999.github.io/gpu-token-revenue/data/sources.json): publisher, URL, method, retrieval time and terms for each input
+
+## Data
+
+- [models.json](https://siddhant1999.github.io/gpu-token-revenue/data/models.json): models and provider endpoints with prices, traffic, cache-hit rates, speed, uptime and routing weights. Source: OpenRouter (openrouter.ai), as of 8 December 2026
+- [bench.json](https://siddhant1999.github.io/gpu-token-revenue/data/bench.json): benchmark operating points. Source: SemiAnalysis InferenceX
+- [quotes.json](https://siddhant1999.github.io/gpu-token-revenue/data/quotes.json): GPU rental prices, one row per offer with its source link. Includes SAVRN AI index rows (© SAVRN, CC BY 4.0)
+- [meta.json](https://siddhant1999.github.io/gpu-token-revenue/data/meta.json): snapshot times, GPU definitions, fitted scaling law and share model
+
+## Static listings
+
+- [Every GPU rental price with its source](https://siddhant1999.github.io/gpu-token-revenue/rental-prices.html)
+- [Every model with where its size, traffic and throughput come from](https://siddhant1999.github.io/gpu-token-revenue/models.html)
+
+## Optional
+
+- [Source repository](https://github.com/siddhant1999/gpu-token-revenue)
+- [OpenRouter routing documentation](https://openrouter.ai/docs/guides/routing/provider-selection)
+- [InferenceX](https://inferencex.semianalysis.com/)
+- [SAVRN AI index](https://savrn.com/ai-index/pricing/gpus/b300)

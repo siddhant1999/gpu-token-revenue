@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GPU Token Revenue Calculator</title>
-<meta name="description" content="A calculator that ranks the open-weight models on OpenRouter by what they would earn on a chosen NVIDIA GPU setup: B300, GB300 NVL72, B200, GB200, H200 or H100. Set the GPU count, the rental price per hour, the selling price level and a traffic share to see fit, revenue and margin per model, plus a table of what each inference provider serves and earns. Also lists published GPU rental prices by contract length (spot, on demand, 1 year, 2 years, 3 years, 5 years) with sources, sized to the order, and compares margin and total commitment at each. Tables, meters and sliders on a cool grey instrument-panel layout. Also called a GPU inference revenue or token economics calculator.">
+<meta name="description" content="Which open-weight models on OpenRouter would earn the most on rented NVIDIA GPUs (B300, GB300 NVL72, B200, GB200 NVL72, H200, H100): fit, token revenue, estimated share of traffic and margin per model, what each inference provider serves and earns, and published GPU rental prices by contract length with sources. A dated snapshot with full sources and method.">
+<link rel="canonical" href="https://siddhant1999.github.io/gpu-token-revenue/">
+<link rel="alternate" type="text/markdown" href="llms-full.txt" title="Sources, method and research notes (Markdown)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="GPU Token Revenue Calculator">
+<meta property="og:description" content="Which open-weight models on OpenRouter would earn the most on rented NVIDIA GPUs (B300, GB300 NVL72, B200, GB200 NVL72, H200, H100): fit, token revenue, estimated share of traffic and margin per model, what each inference provider serves and earns, and published GPU rental prices by contract length with sources. A dated snapshot with full sources and method.">
+<meta property="og:url" content="https://siddhant1999.github.io/gpu-token-revenue/">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://siddhant1999.github.io/gpu-token-revenue/#site","url":"https://siddhant1999.github.io/gpu-token-revenue/","name":"GPU Token Revenue Calculator","description":"Which open-weight models on OpenRouter would earn the most on rented NVIDIA GPUs (B300, GB300 NVL72, B200, GB200 NVL72, H200, H100): fit, token revenue, estimated share of traffic and margin per model, what each inference provider serves and earns, and published GPU rental prices by contract length with sources. A dated snapshot with full sources and method.","inLanguage":"en","publisher":{"@type":"Person","name":"siddhant1999","url":"https://github.com/siddhant1999"}},{"@type":"WebApplication","@id":"https://siddhant1999.github.io/gpu-token-revenue/#app","url":"https://siddhant1999.github.io/gpu-token-revenue/","name":"GPU Token Revenue Calculator","description":"Which open-weight models on OpenRouter would earn the most on rented NVIDIA GPUs (B300, GB300 NVL72, B200, GB200 NVL72, H200, H100): fit, token revenue, estimated share of traffic and margin per model, what each inference provider serves and earns, and published GPU rental prices by contract length with sources. A dated snapshot with full sources and method.","applicationCategory":"BusinessApplication","operatingSystem":"Any (web browser with JavaScript)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"creator":{"@type":"Person","name":"siddhant1999","url":"https://github.com/siddhant1999"},"creditText":"Code, data collection, fitted models and notes produced by Claude, an AI model made by Anthropic, for the site owner. Not independently audited.","dateModified":"2026-12-08T13:48Z","isBasedOn":["https://siddhant1999.github.io/gpu-token-revenue/#models","https://siddhant1999.github.io/gpu-token-revenue/#benchmarks","https://siddhant1999.github.io/gpu-token-revenue/#rental-prices"],"subjectOf":{"@id":"https://siddhant1999.github.io/gpu-token-revenue/research.html"}},{"@type":"SoftwareSourceCode","name":"GPU Token Revenue Calculator (page and data)","codeRepository":"https://github.com/siddhant1999/gpu-token-revenue","targetProduct":{"@id":"https://siddhant1999.github.io/gpu-token-revenue/#app"}},{"@type":"TechArticle","@id":"https://siddhant1999.github.io/gpu-token-revenue/research.html","url":"https://siddhant1999.github.io/gpu-token-revenue/research.html","headline":"GPU token revenue calculator: sources, method and research notes","about":{"@id":"https://siddhant1999.github.io/gpu-token-revenue/#app"},"author":{"@type":"Person","name":"siddhant1999","url":"https://github.com/siddhant1999"},"creditText":"Code, data collection, fitted models and notes produced by Claude, an AI model made by Anthropic, for the site owner. Not independently audited.","datePublished":"2026-12-08","dateModified":"2026-12-08T13:48Z","inLanguage":"en","encoding":{"@type":"MediaObject","encodingFormat":"text/markdown","contentUrl":"https://siddhant1999.github.io/gpu-token-revenue/llms-full.txt"}},{"@type":"Dataset","@id":"https://siddhant1999.github.io/gpu-token-revenue/#models","name":"Open-weight models on OpenRouter: provider prices, traffic, cache-hit rates and speed","description":"One-day snapshot of 150 open-weight models and 820 provider endpoints. Source: OpenRouter (openrouter.ai), as of 8 December 2026. Model sizes from Hugging Face.","url":"https://siddhant1999.github.io/gpu-token-revenue/research.html#sources","creator":{"@type":"Person","name":"siddhant1999","url":"https://github.com/siddhant1999"},"isAccessibleForFree":true,"temporalCoverage":"2026-12-08","dateModified":"2026-12-08T13:48Z","isBasedOn":["https://openrouter.ai/api/v1/models","https://openrouter.ai/rankings","https://huggingface.co/"],"creditText":"Code, data collection, fitted models and notes produced by Claude, an AI model made by Anthropic, for the site owner. Not independently audited.","distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://siddhant1999.github.io/gpu-token-revenue/data/models.json"},{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://siddhant1999.github.io/gpu-token-revenue/data/meta.json"}],"citation":"Source: OpenRouter (openrouter.ai), as of 8 December 2026","measurementTechnique":"OpenRouter public API and public model pages read by script; token counts for the UTC day so far scaled to a full day."},{"@type":"Dataset","@id":"https://siddhant1999.github.io/gpu-token-revenue/#benchmarks","name":"Inference throughput operating points per model and NVIDIA GPU","description":"1585 kept operating points from 2856 InferenceX benchmark runs dated 2025-10-29 to 2026-12-08.","url":"https://siddhant1999.github.io/gpu-token-revenue/research.html#sources","creator":{"@type":"Person","name":"siddhant1999","url":"https://github.com/siddhant1999"},"isAccessibleForFree":true,"temporalCoverage":"2026-12-08","dateModified":"2026-12-08T13:48Z","isBasedOn":["https://inferencex.semianalysis.com/","https://github.com/SemiAnalysisAI/InferenceX"],"creditText":"Code, data collection, fitted models and notes produced by Claude, an AI model made by Anthropic, for the site owner. Not independently audited.","distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://siddhant1999.github.io/gpu-token-revenue/data/bench.json"}],"citation":"Source: SemiAnalysis InferenceX"},{"@type":"Dataset","@id":"https://siddhant1999.github.io/gpu-token-revenue/#rental-prices","name":"Published NVIDIA GPU rental prices by contract length","description":"531 published offers for B300, GB300 NVL72, B200, GB200 NVL72, H200 and H100 from 59 providers, collected 8 December 2026, each with its source link and whether it is counted.","url":"https://siddhant1999.github.io/gpu-token-revenue/rental-prices.html","creator":{"@type":"Person","name":"siddhant1999","url":"https://github.com/siddhant1999"},"isAccessibleForFree":true,"temporalCoverage":"2026-12-08","dateModified":"2026-12-08T13:48Z","isBasedOn":["https://savrn.com/ai-index/pricing/gpus/b200","https://savrn.com/ai-index/pricing/gpus/b300","https://savrn.com/ai-index/pricing/gpus/gb200","https://savrn.com/ai-index/pricing/gpus/gb300","https://savrn.com/ai-index/pricing/gpus/h100","https://savrn.com/ai-index/pricing/gpus/h200","https://console.impossiblecloud.com/api/gpu/offers"],"creditText":"Code, data collection, fitted models and notes produced by Claude, an AI model made by Anthropic, for the site owner. Not independently audited.","distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://siddhant1999.github.io/gpu-token-revenue/data/quotes.json"}],"citation":"Includes rows from the SAVRN AI index price tables, © SAVRN, CC BY 4.0, merged with direct reads of provider pages, normalised and filtered."}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -13,6 +20,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--plane:#0c0f13;--surface:#161a20;--ink:#e9ecf0;--ink2:#9aa3ae;--line:#2a3038;--line2:#3d4651;--accent:#338ced;--accent-ink:#84b9f3;--track:#12305a;--good:#53c556;--bad:#eb6263;--warn:#fbb315;--chip:#1f252d;color-scheme:dark}}
 :root[data-theme="dark"]{--plane:#0c0f13;--surface:#161a20;--ink:#e9ecf0;--ink2:#9aa3ae;--line:#2a3038;--line2:#3d4651;--accent:#338ced;--accent-ink:#84b9f3;--track:#12305a;--good:#53c556;--bad:#eb6263;--warn:#fbb315;--chip:#1f252d;color-scheme:dark}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--plane);color:var(--ink);font:400 15px/1.5 var(--sans);-webkit-text-size-adjust:100%}
 main{max-width:1240px;margin:0 auto;padding:22px 20px 64px;display:flex;flex-direction:column;gap:18px}
 h1,h2,h3{text-wrap:balance;margin:0;font-weight:600}
@@ -43,9 +51,12 @@ a{color:var(--accent-ink)}
   <p class="eyebrow">Open-weight inference on OpenRouter</p>
   <h1>What should these GPUs serve?</h1>
   <p class="lede">Choose the hardware and a contract length, or type what a GPU-hour costs you. Each open-weight model on OpenRouter is then sized against that hardware, priced at today's provider rates, and ranked by what it would earn.</p>
+<!-- DOCS:NOSCRIPT:BEGIN -->
+  <noscript><p class="lede">This calculator needs JavaScript to run. What it uses and what it shows at default settings are written out in the <a href="research.html">sources, method and research notes</a>; the data is in <a href="data/models.json">four JSON files</a> described in the <a href="data/README.md">data dictionary</a>.</p></noscript>
+  <!-- DOCS:NOSCRIPT:END -->
   <div class="top-row">
     <p class="fresh" id="fresh">Loading prices, traffic and benchmarks…</p>
-    <nav aria-label="Sections"><a href="#models">Models</a><a href="#providers">Providers</a><a href="#rent">GPU prices</a><a href="#method">Method</a></nav>
+    <nav aria-label="Sections"><a href="#models">Models</a><a href="#providers">Providers</a><a href="#rent">GPU prices</a><a href="#method">Method</a><a href="#about">Sources</a></nav>
   </div>
 </header>
 
@@ -108,6 +119,7 @@ input[type=range]{accent-color:var(--accent);flex:1 1 160px;min-width:120px}
     <span class="lab" id="l-demand">How full the GPUs run</span>
     <div class="row">
       <div class="seg" id="demand" role="group" aria-labelledby="l-demand"></div>
+      <div class="seg sm" id="stand" role="group" aria-label="How you would do against other providers at the same price and speed" hidden></div>
       <input id="demand-r" type="range" aria-label="Demand level"><output id="demand-o" class="num" for="demand-r"></output>
     </div>
     <p class="hint" id="demand-note"></p>
@@ -377,10 +389,11 @@ tr.d>td{background:var(--plane);padding:14px 16px;text-align:left;white-space:no
       <li>Daily traffic is extrapolated from the UTC day so far. Against OpenRouter's published daily totals for the top models this lands within about ±40%.</li>
       <li>Models with no benchmark run get throughput from a scaling law fitted to the measured models. Its typical error is a factor of two, so read those rows as rough.</li>
       <li>A model fits when its weights at the chosen precision leave the set share of GPU memory free.</li>
+      <li id="n-share">Your share of a model's traffic is an estimate. A model fitted to how OpenRouter's tokens split between providers today gives each provider a weight that falls with its effective price and rises with its speed, and a newcomer's share is its weight over everyone's. The fit, its accuracy and its limits are in the <a href="research.html#share">research notes</a>.</li>
       <li>A rental price is open to your order when its smallest size is no bigger than your GPU count, and block offers are sold whole. The typical price is the middle of each provider's best such price, leaving out hyperscalers and peer-to-peer marketplaces.</li>
     </ul></div>
     <div><h3>Not modelled</h3><ul>
-      <li>Winning traffic. OpenRouter routes by realized price, speed, error rate and uptime, and you must be accepted as a provider first. The share slider is your assumption.</li>
+      <li>Getting listed and ramping up. You must be accepted as a provider and added to each model before any traffic arrives. The share estimate describes a provider already serving the model, and it cannot see what pins traffic to particular providers: provider lists set by the buyer, bring-your-own keys, and data-retention rules.</li>
       <li>Daily peaks. Demand is treated as flat, so a GPU shown as 100% full would in practice need headroom.</li>
       <li>Engineering, egress, storage, idle time between contracts and price moves. Token prices on popular models have fallen fast.</li>
       <li>Negotiated rental prices. Most capacity for a year or longer is sold by quote, so the published term prices are the visible edge of that market. Prepayment and take-or-pay terms are shown per quote and not costed.</li>
@@ -396,6 +409,31 @@ tr.d>td{background:var(--plane);padding:14px 16px;text-align:left;white-space:no
     <li>Phala's prices: its own catalog at <a href="https://phala.com/pricing" target="_blank" rel="noopener">phala.com/pricing</a>, captured 7 December 2026.</li>
   </ul>
 </section>
+<!-- DOCS:BODY:BEGIN generated by scripts/build_site_docs.py -->
+<style>
+#about table{font-size:13.5px}
+#about td{white-space:normal;text-align:left;vertical-align:top}
+#about th{text-align:left}
+#about .links{display:flex;flex-wrap:wrap;gap:8px 20px;margin:14px 0 10px;font-size:14px}
+</style>
+<section class="panel" id="about">
+  <h2>Sources and research behind this page</h2>
+  <p class="hint" style="max-width:96ch;margin:6px 0 10px">A one-day snapshot: 150 open-weight models and 820 provider endpoints on OpenRouter, 2,856 benchmark runs, and 480 published GPU rental prices. Every figure on this page is computed in your browser from four data files. Where each input comes from:</p>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">What</th><th scope="col">Source</th><th scope="col">How and when it was read</th></tr></thead>
+    <tbody>
+      <tr><td>Token list prices per provider</td><td><a href="https://openrouter.ai/api/v1/models" target="_blank" rel="noopener">OpenRouter API</a></td><td>by script, 2026-12-08 10:03 UTC</td></tr>
+      <tr><td>Tokens served, realized prices, cache-hit rates and speed per provider</td><td>OpenRouter's public model pages</td><td>by script, UTC day up to 10:03, scaled to a full day</td></tr>
+      <tr><td>Throughput per GPU</td><td><a href="https://inferencex.semianalysis.com/" target="_blank" rel="noopener">InferenceX</a> by SemiAnalysis</td><td>public API, runs dated 2025-10-29 to 2026-12-08</td></tr>
+      <tr><td>Model sizes</td><td>Hugging Face metadata, OpenRouter descriptions, 43 entered by hand</td><td>by script and by hand</td></tr>
+      <tr><td>GPU rental prices</td><td><a href="https://savrn.com/ai-index/pricing/gpus/b300" target="_blank" rel="noopener">SAVRN AI index</a> tables (© SAVRN, CC BY 4.0), provider pricing pages, the Impossible Cloud feed, two brokers</td><td>collected 8 December 2026; 531 rows, each with its source link</td></tr>
+      <tr><td>Share of traffic, scaling law, typical rental price, provider earnings, margins</td><td>computed here</td><td>method and accuracy in the research notes</td></tr>
+    </tbody>
+  </table></div>
+  <p class="links"><a href="research.html">Sources, method and research notes</a> <a href="rental-prices.html">Every rental price with its source</a> <a href="models.html">Every model</a> <a href="data/README.md">Data dictionary</a> <a href="data/sources.json">Source list (JSON)</a> <a href="llms.txt">llms.txt for AI agents</a></p>
+  <p class="hint" style="max-width:96ch">The code, the data collection, the fitted models and the notes were produced by Claude, an AI model made by Anthropic, for the owner of this page. The numbers are estimates and have not been independently audited. Not affiliated with OpenRouter, SemiAnalysis, SAVRN, NVIDIA or any provider listed. Not financial advice.</p>
+</section>
+<!-- DOCS:BODY:END -->
 
 </main>
 
@@ -414,6 +452,8 @@ const Engine = (function () {
     const B = {};
     for (const g of bench) { if (!B[g.k]) B[g.k] = {}; if (!B[g.k][g.c]) B[g.k][g.c] = {}; B[g.k][g.c][g.w] = g; }
     const chips = {}; for (const c of meta.chips) chips[c.key] = c;
+    // share model: the summed routing weight of a model's current providers, and the standard-tier tokens they split
+    for (const m of models) { let W = 0, T = 0; for (const e of m.eps) { if (e.w != null) W += e.w; if (e.tier === 'std' && !e.ext) T += e.tok || 0; } m._W = W; m._T = T; }
     D = {models, B, meta, chips}; return D;
   }
   function weightsGb(m, prec) { if (!m.E) return null; const q = m.E * BPP[prec]; return m.nat ? Math.min(m.nat, q) : q; }
@@ -518,18 +558,33 @@ const Engine = (function () {
     return {i: e.i, o: e.o, c: cacheP(e), src: e.tag};
   }
   const providerTokens = (m, slug) => m.eps.reduce((a, e) => a + (e.p === slug ? (e.tok || 0) : 0), 0);
+  // Effective price in dollars per million tokens at the model's market mix of fresh input, cached input and output.
+  function effPrice(m, pr) { const h = m.wHit || 0, fo = outShare(h); return (1 - fo) * ((1 - h) * pr.i + h * pr.c) + fo * pr.o; }
+  // The same for a current provider: what its buyers actually paid where it had traffic, its list price otherwise.
+  function endpointPrice(m, e) { const h = m.wHit || 0, fo = outShare(h); return (1 - fo) * (e.ei != null ? e.ei : (1 - h) * e.i + h * cacheP(e)) + fo * (e.eo != null ? e.eo : e.o); }
+  // Estimated share of a model's standard-tier tokens for a new provider at these prices and this speed (fitted to today's traffic split).
+  function shareOf(m, pr, speed, stand) {
+    const sh = D.meta.share; if (!sh || !pr) return null;
+    const p = effPrice(m, pr); if (!(p > 0)) return null;
+    let u = sh.fe0 + sh.bp * Math.log(p);
+    if (speed && m.sref) u += sh.bs * Math.log(Math.min(sh.smax, Math.max(sh.smin, speed / m.sref)));   // speed counts only within the range real listings show
+    const wn = sh.k[stand] * Math.exp(u);
+    return wn / (wn + m._W);
+  }
   function evalModel(m, S) {
     const t = candidates(m, S); const r = {id: m.id, name: m.name, t, vol: m.vol || 0};
     if (!t.cands.length) { r.fits = false; r.why = t.why; return r; }
-    r.fits = true; const n = S.n, C = S.cost; let best = null, dem;
-    if (S.demand === 'match') dem = S.level.startsWith('p:') ? providerTokens(m, S.level.slice(2)) : 0;
-    else if (S.demand === 'share') dem = S.share * r.vol;
-    else dem = null;
+    r.fits = true; const n = S.n, C = S.cost; let best = null, dem0;
+    if (S.demand === 'match') dem0 = S.level.startsWith('p:') ? providerTokens(m, S.level.slice(2)) : 0;
+    else if (S.demand === 'share') dem0 = S.share * r.vol;
+    else dem0 = null;
     for (const cnd of t.cands) {
       const tin = cnd.tin * S.eff, tout = cnd.tout * S.eff, h = cnd.hit, unit = cnd.unit;
       const mix = [tin * (1 - h), tin * h, tout], pr = priceAt(m, S.level, mix);
       const cap = (tin + tout) * 86400, kmax = Math.floor(n / unit);
-      const o = {c: cnd, unit, tin, tout, hit: h, capTok: cap, price: pr, kmax};
+      let dem = dem0, share = null;
+      if (S.demand === 'model') { share = shareOf(m, pr, (cnd.iv != null ? cnd.iv : t.floor) * S.eff, S.stand); dem = share != null ? share * m._T : 0; }
+      const o = {c: cnd, unit, tin, tout, hit: h, capTok: cap, price: pr, kmax, dem, share};
       if (!pr) { o.priced = false; o.margin = -1e18; o.gpus = unit; }
       else {
         const rcap = 3.6e-3 * (mix[0] * pr.i + mix[1] * pr.c + mix[2] * pr.o), RU = unit * rcap * 24, CU = unit * C * 24, per = unit * cap;
@@ -544,7 +599,7 @@ const Engine = (function () {
       }
       if (best == null || o.margin > best.margin + 1e-9 || (Math.abs(o.margin - best.margin) <= 1e-9 && o.gpus < best.gpus)) best = o;
     }
-    Object.assign(r, best); r.demandTok = dem;
+    Object.assign(r, best); const dem = best.dem; r.demandTok = dem;
     if (r.priced) {
       r.earnHr = r.rev / (r.gpus * 24);
       r.gpusWorth = dem != null ? dem / r.capTok : null;
@@ -623,7 +678,7 @@ const Engine = (function () {
     out.sort((a, b) => (b.rev - a.rev) || (b.models - a.models));
     return out;
   }
-  return {init, weightsGb, memUnit, candidates, priceAt, evalModel, portfolio, providers, outShare, cacheP};
+  return {init, weightsGb, memUnit, candidates, priceAt, evalModel, portfolio, providers, outShare, cacheP, shareOf, effPrice, endpointPrice};
 })();
 /* ENGINE:END */
 </script>
@@ -635,8 +690,8 @@ const Engine = (function () {
   const NAMED = ['fireworks', 'together', 'near-ai', 'phala'];
   const PREC = {4: 'FP4', 8: 'FP8', 16: 'BF16'};
   const SRC = {measured: ['Measured', 'm'], sibling: ['Sibling run', ''], scaled: ['Scaled', ''], est: ['Estimate', '']};
-  const DEF = {chip: 'b300', n: 8, cost: 9.95, term: 'od', want: 'od', months: 0, costLabel: '', level: 'mkt', demand: 'share', share: 0.03, util: 0.6, wl: 'auto', floor: 'mkt', prec: 4, eff: 1, headroom: 0.25, view: 'worth', sort: 'margin', q: ''};
-  const KEY = 'gpu-token-revenue-v1';
+  const DEF = {chip: 'b300', n: 8, cost: 9.95, term: 'od', want: 'od', months: 0, costLabel: '', level: 'mkt', demand: 'model', stand: 'mid', share: 0.03, util: 0.6, wl: 'auto', floor: 'mkt', prec: 4, eff: 1, headroom: 0.25, view: 'worth', sort: 'margin', q: ''};
+  const KEY = 'gpu-token-revenue-v2';
   let S = Object.assign({}, DEF), saved = null;
   try { const sv = JSON.parse(localStorage.getItem(KEY) || 'null'); if (sv && typeof sv === 'object') { saved = sv; for (const k in DEF) if (typeof sv[k] === typeof DEF[k]) S[k] = sv[k]; if (typeof sv.floor === 'number' && [35, 50, 100].includes(sv.floor)) S.floor = sv.floor; } } catch (e) { /* storage unavailable: defaults are fine */ }
   S.q = '';
@@ -668,6 +723,8 @@ const Engine = (function () {
   }
   const M = D.meta, byId = new Map(D.models.map(m => [m.id, m]));
   if (!D.chips[S.chip]) S.chip = DEF.chip;
+  if (!M.share && S.demand === 'model') S.demand = 'share';
+  if (!['lo', 'mid', 'hi'].includes(S.stand)) S.stand = 'mid';
   const open = new Set(); let provAll = false;
 
   // ---------- rental quotes: published prices by contract length, sized to the order
@@ -723,6 +780,7 @@ const Engine = (function () {
   const longDay = iso => { const d = new Date(iso + 'T00:00:00Z'); return isNaN(d) ? iso : d.toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'}); };
   $('#fresh').textContent = 'Token prices ' + when(M.pricesAt) + ' · traffic for the UTC day up to ' + when(M.trafficAt).slice(-9) + ' · benchmarks to ' + M.benchLatest + ' · ' + M.counts.models + ' models, ' + M.counts.endpoints + ' provider endpoints' + (Q ? ' · ' + Q.counts.priced + ' GPU rental prices collected ' + longDay(Q.asof) : '') + '. This is a snapshot, not a live feed.';
   if (Q) $('#src-rent').textContent = 'collected ' + longDay(Q.asof);
+  if (M.share) $('#n-share').innerHTML = "Your share of a model's traffic is an estimate. A model fitted to how OpenRouter's tokens split between providers today weights each provider by its effective price to the power " + M.share.bp.toFixed(2).replace('-', '−') + ' and its speed to the power ' + M.share.bs.toFixed(2) + ", and a newcomer's share is its weight over everyone's. Tested on " + grp(M.share.tested) + ' real provider listings it lands within a factor of two ' + pct(M.share.err.in2) + ' of the time and within a factor of three ' + pct(M.share.err.in3) + ' (a flat 3% share: ' + pct(M.share.errFlat3.in2) + ' and ' + pct(M.share.errFlat3.in3) + '), so read it as a rough guide. The fit and its limits are in the <a href="research.html#share">research notes</a>.';
   $('#src-or').textContent = 'as of ' + when(M.trafficAt); $('#src-ix').textContent = 'runs from ' + M.benchOldest + ' to ' + M.benchLatest;
   $('#chips').innerHTML = M.chips.map(c => '<button type="button" data-chip="' + esc(c.key) + '">' + esc(c.name) + '</button>').join('');
   const lv = $('#level');
@@ -732,14 +790,21 @@ const Engine = (function () {
     '<optgroup label="Providers you named">' + NAMED.filter(s => provBase.some(p => p.slug === s)).map(s => opt('p:' + s, provName(s))).join('') + '</optgroup>' +
     '<optgroup label="Other providers, by OpenRouter revenue">' + others.map(p => opt('p:' + p.slug, p.name)).join('') + '</optgroup>';
   if (![...lv.options].some(o => o.value === S.level)) S.level = 'mkt';
-  $('#demand').innerHTML = [['share', 'Win a share of traffic'], ['match', "Match that provider's traffic"], ['util', 'Fixed utilization'], ['full', 'Sold out']].map(d => '<button type="button" data-demand="' + d[0] + '">' + d[1] + '</button>').join('');
+  $('#stand').innerHTML = [['lo', 'Cautious'], ['mid', 'Typical'], ['hi', 'Strong']].map(d => '<button type="button" data-stand="' + d[0] + '">' + d[1] + '</button>').join('');
+  $('#demand').innerHTML = (M.share ? [['model', 'Estimated from your price and speed']] : []).concat([['share', 'A fixed share of traffic'], ['match', "Match that provider's traffic"], ['util', 'Fixed utilization'], ['full', 'Sold out']]).map(d => '<button type="button" data-demand="' + d[0] + '">' + d[1] + '</button>').join('');
   $('#view').innerHTML = [['worth', 'Worth serving'], ['fit', 'All that fit'], ['nofit', "Don't fit"]].map(d => '<button type="button" data-view="' + d[0] + '">' + d[1] + ' <span class="num" data-count="' + d[0] + '"></span></button>').join('');
 
   // ---------- compute + render
   function compute() {
     const rows = D.models.map(m => Engine.evalModel(m, S));
     const fit = rows.filter(r => r.fits), priced = fit.filter(r => r.priced), worth = priced.filter(r => !r.thin && !byId.get(r.id).nohf);
-    return {rows, fit, priced, worth, nofit: rows.filter(r => !r.fits), mix: Engine.portfolio(worth, S)};
+    // the share is the uncertain input, so also run the cautious and strong ends of it
+    let band = null;
+    if (S.demand === 'model') {
+      const at = st => { if (st === S.stand) return null; const S2 = Object.assign({}, S, {stand: st}), rr = D.models.map(m => Engine.evalModel(m, S2)); return Engine.portfolio(rr.filter(r => r.fits && r.priced && !r.thin && !byId.get(r.id).nohf), S2).margin; };
+      band = {lo: at('lo'), hi: at('hi')};
+    }
+    return {rows, fit, priced, worth, nofit: rows.filter(r => !r.fits), mix: Engine.portfolio(worth, S), band};
   }
   const srcBadge = r => { const s = SRC[r.t.src] || ['', '']; return '<span class="badge ' + s[1] + '">' + s[0] + '</span>'; };
   const meter = f => '<span class="meter" aria-hidden="true"><i style="width:' + Math.max(0, Math.min(100, f * 100)).toFixed(1) + '%"></i></span>';
@@ -784,10 +849,13 @@ const Engine = (function () {
       slug === 'phala' ? "Phala's own price list. It shows no traffic on OpenRouter's public endpoints today, so there is no traffic to match. Models it does not list drop out." :
       provName(slug) + ' lists ' + (pb ? pb.models : 0) + ' of these models. The rest drop out of the ranking.';
     const canMatch = isP && pb && pb.tok > 0;
-    if (S.demand === 'match' && !canMatch) S.demand = 'share';
+    if (S.demand === 'match' && !canMatch) S.demand = M.share ? 'model' : 'share';
     document.querySelectorAll('#demand button').forEach(b => { const d = b.dataset.demand; b.setAttribute('aria-pressed', String(d === S.demand)); if (d === 'match') { b.disabled = !canMatch; b.textContent = canMatch ? 'Match ' + poss(provName(slug)) + ' traffic' : "Match a provider's traffic"; } });
-    const r = $('#demand-r'), o = $('#demand-o'), note = $('#demand-note');
-    if (S.demand === 'share') { r.hidden = false; o.hidden = false; r.min = 0.5; r.max = 30; r.step = 0.5; r.value = S.share * 100; o.textContent = pct(S.share) + " of each model's OpenRouter tokens"; note.textContent = 'You serve this share of every model you run. For scale: on models with five or more providers the median provider holds ' + pct(q(0.5)) + ' of the tokens and the top quarter hold ' + pct(q(0.75)) + ' or more.'; }
+    const r = $('#demand-r'), o = $('#demand-o'), note = $('#demand-note'), sh = M.share;
+    $('#stand').hidden = S.demand !== 'model';
+    document.querySelectorAll('#stand button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stand === S.stand)));
+    if (S.demand === 'model') { r.hidden = true; o.hidden = true; note.textContent = "Your share of each model's traffic is estimated from where your price and speed would sit among the providers serving it now, using a model fitted to how OpenRouter's tokens split between providers today. Typical is the middle outcome for a real provider at that price and speed; a quarter do worse than Cautious and a quarter better than Strong. It assumes you are already listed. Tested on " + grp(sh.tested) + ' real listings it lands within a factor of two ' + pct(sh.err.in2) + ' of the time, against ' + pct(sh.errFlat3.in2) + ' for a flat 3% share.'; }
+    else if (S.demand === 'share') { r.hidden = false; o.hidden = false; r.min = 0.5; r.max = 30; r.step = 0.5; r.value = S.share * 100; o.textContent = pct(S.share) + " of each model's OpenRouter tokens"; note.textContent = 'You serve this share of every model you run. For scale: on models with five or more providers the median provider holds ' + pct(q(0.5)) + ' of the tokens and the top quarter hold ' + pct(q(0.75)) + ' or more.'; }
     else if (S.demand === 'util') { r.hidden = false; o.hidden = false; r.min = 5; r.max = 100; r.step = 5; r.value = S.util * 100; o.textContent = pct(S.util) + ' of capacity sold'; note.textContent = 'Every GPU sells this share of its benchmark capacity, wherever the demand comes from. Rows flag when that is more than the model\'s whole OpenRouter traffic.'; }
     else if (S.demand === 'match') { r.hidden = true; o.hidden = true; note.textContent = 'Demand for each model is the token volume ' + provName(slug) + ' actually served on it today, at its prices: what you would earn standing in its place.'; }
     else { r.hidden = true; o.hidden = true; note.textContent = 'Every GPU busy around the clock. This is the ceiling, and for most models it is far more than OpenRouter routes in a day.'; }
@@ -798,6 +866,7 @@ const Engine = (function () {
   }
 
   function demandPhrase() {
+    if (S.demand === 'model') return 'With the share a ' + {lo: 'cautious', mid: 'typical', hi: 'strong'}[S.stand] + ' newcomer would win at ' + levelLabel();
     if (S.demand === 'share') return 'With ' + pct(S.share) + " of each model's OpenRouter traffic at " + levelLabel();
     if (S.demand === 'match') return 'Standing in for ' + provName(S.level.slice(2)) + ', with its traffic and prices';
     if (S.demand === 'util') return 'With GPUs ' + pct(S.util) + ' full at ' + levelLabel();
@@ -818,7 +887,8 @@ const Engine = (function () {
       return;
     }
     $('#k-margin').innerHTML = signed(mix.margin, money(mix.margin));
-    $('#k-margin-s').textContent = money(mix.rev) + ' revenue − ' + money(bill) + ' for the GPUs';
+    const band = R.band ? {lo: R.band.lo == null ? mix.margin : R.band.lo, hi: R.band.hi == null ? mix.margin : R.band.hi} : null;
+    $('#k-margin-s').textContent = money(mix.rev) + ' revenue − ' + money(bill) + ' for the GPUs' + (band ? '. From ' + money(band.lo) + ' with a cautious share to ' + money(band.hi) + ' with a strong one' : '');
     $('#k-best').textContent = best.name;
     $('#k-best-s').textContent = money(best.rev) + ' a day on ' + best.gpus + ' of ' + S.n + ' GPU' + (S.n > 1 ? 's' : '') + ', ' + pct(best.fill) + ' full';
     $('#k-pay').textContent = mix.payGpus + ' of ' + S.n;
@@ -826,6 +896,7 @@ const Engine = (function () {
     let t = demandPhrase() + ', ' + S.n + ' × ' + c.name + ' would take in about ' + money(mix.rev) + ' a day against a GPU bill of ' + money(bill) + '. ';
     t += 'The best single model is ' + best.name + ': ' + money(best.rev) + ' a day on ' + best.gpus + ' GPU' + (best.gpus > 1 ? 's' : '') + (best.fill > 0.995 ? ', limited by what those GPUs can serve. ' : ', limited by demand at ' + pct(best.fill) + ' full. ');
     if (mix.lines.length > 1) t += 'Spreading the GPUs over ' + mix.lines.length + ' models is what fills them. ';
+    if (band && (band.lo !== mix.margin || band.hi !== mix.margin)) t += 'The share is the least certain input: the margin runs from ' + money(band.lo) + ' a day with a cautious share to ' + money(band.hi) + ' with a strong one. ';
     if (mix.payGpus === 0) t += 'At this demand and price nothing earns back ' + perHr(S.cost) + ' a GPU-hour.';
     else if (mix.payGpus < S.n) t += (S.n - mix.payGpus) + ' of the ' + S.n + ' GPUs earn less than ' + perHr(S.cost) + ' an hour at this demand, so a smaller order would do better.';
     $('#reading').textContent = t;
@@ -843,7 +914,7 @@ const Engine = (function () {
   // The same setup priced at each contract length. Cached on everything except the GPU price, which each row sets itself.
   const ctCache = new Map(), HRS = {'1y': 8760, '2y': 17520, '3y': 26280, '5y': 43800};
   function contractRows() {
-    const key = JSON.stringify([S.chip, S.n, S.level, S.demand, S.share, S.util, S.wl, S.floor, S.prec, S.eff, S.headroom]);
+    const key = JSON.stringify([S.chip, S.n, S.level, S.demand, S.stand, S.share, S.util, S.wl, S.floor, S.prec, S.eff, S.headroom]);
     let rows = ctCache.get(key);
     if (!rows) {
       rows = [];
@@ -896,6 +967,7 @@ const Engine = (function () {
 
   function fillCell(r) {
     const m = byId.get(r.id);
+    if (S.demand === 'model') return meter(r.fill) + pct(r.fill) + '<span class="sub">' + (r.share != null ? pct(r.share) + ' share · ' + tok(r.demandTok) + '/day' : 'no estimate') + '</span>';
     if (S.demand === 'share') return meter(r.fill) + pct(r.fill) + '<span class="sub">' + 'wants ' + tok(r.demandTok) + '/day</span>';
     if (S.demand === 'match') return meter(r.fill) + pct(r.fill) + '<span class="sub">' + (r.demandTok > 0 ? 'wants ' + tok(r.demandTok) + '/day' : 'no traffic there') + '</span>';
     const need = m.vol ? r.served / m.vol : null;
@@ -915,6 +987,14 @@ const Engine = (function () {
       (t.src === 'measured' || t.src === 'sibling' ? ', the setup the benchmark ran.' : ', keeping ' + pct(S.headroom) + ' free for the KV cache.') + ' ' + (r.kmax === 1 ? '1 replica fits' : r.kmax + ' replicas fit') + ' in ' + S.n + ' GPUs.';
     const mixTxt = (t.w === 'a' ? 'Agentic coding' : 'Chat 8k/1k') + ': ' + pct(r.hit) + ' of input from cache, ' + (r.tin / r.tout).toFixed(0) + ' input tokens per output token. Market: ' + (m.wHit != null ? pct(m.wHit) + ' cache hits' : 'no cache data') + (m.spd ? ', median ' + Math.round(m.spd) + ' tokens/s per user' : '') + '.';
     const mix = [r.tin * (1 - r.hit), r.tin * r.hit, r.tout], fo = Engine.outShare(m.wHit);
+    let shareTxt = '';
+    if (S.demand === 'model' && r.share != null) {
+      const inc = m.eps.filter(e => e.w != null), ps = inc.map(e => Engine.endpointPrice(m, e)).sort((a, b) => a - b), spd = (cd.iv != null ? cd.iv : t.floor) * S.eff;
+      shareTxt = 'About ' + pct(r.share) + ' of the ' + tok(m._T) + ' tokens a day now ' + (inc.length === 1 ? 'served by one standard-tier provider' : 'split between ' + plural(inc.length, 'standard-tier provider')) + ' (' + pct(Engine.shareOf(m, r.price, spd, 'lo')) + ' cautious, ' + pct(Engine.shareOf(m, r.price, spd, 'hi')) + ' strong). ' +
+        'Your effective price would be ' + price(Engine.effPrice(m, r.price)) + ' per million tokens' + (ps.length ? '; theirs run ' + price(ps[0]) + ' to ' + price(ps[ps.length - 1]) + ', middle ' + price(median(ps)) : '') + '. ' +
+        (m.sref ? 'Your speed would be ' + Math.round(spd) + ' tokens/s per user against a middle of ' + Math.round(m.sref) + (spd / m.sref > M.share.smax ? '; the estimate credits at most ' + M.share.smax + '× the middle, the range real listings show.' : spd / m.sref < M.share.smin ? '; the estimate counts that as ' + M.share.smin + '× the middle, the slowest it can speak for.' : '.') : '') +
+        (inc.length === 1 ? ' With a single provider to compare against, this rests on how traffic splits in models that have two.' : '');
+    }
     const eps = m.eps.slice().sort((a, b) => ((b.tok || 0) - (a.tok || 0)) || (a.i - b.i));
     const rc = e => 3.6e-3 * (mix[0] * e.i + mix[1] * Engine.cacheP(e) + mix[2] * e.o);
     const mx = Math.max(S.cost * 1.5, ...eps.map(rc));
@@ -927,7 +1007,7 @@ const Engine = (function () {
         '<td class="num">' + (e.spd ? Math.round(e.spd) + ' tok/s' : '–') + '</td><td class="num">' + (earn != null ? money(earn) : '–') + '</td>' +
         '<td class="num">' + perHr(v) + '<span class="bar" aria-hidden="true"><i style="width:' + Math.min(100, v / mx * 100).toFixed(1) + '%"></i><b style="left:' + Math.min(100, S.cost / mx * 100).toFixed(1) + '%"></b></span></td></tr>';
     }
-    return '<tr class="d"><td colspan="9"><div class="d-grid"><div><h3>Throughput behind this row</h3><p>' + esc(src) + '</p></div><div><h3>Fit</h3><p>' + esc(fit) + '</p></div><div><h3>Token mix</h3><p>' + esc(mixTxt) + '</p></div></div>' +
+    return '<tr class="d"><td colspan="9"><div class="d-grid"><div><h3>Throughput behind this row</h3><p>' + esc(src) + '</p></div><div><h3>Fit</h3><p>' + esc(fit) + '</p></div><div><h3>Token mix</h3><p>' + esc(mixTxt) + '</p></div>' + (shareTxt ? '<div><h3>Your share of its traffic</h3><p>' + esc(shareTxt) + '</p></div>' : '') + '</div>' +
       '<div class="scroll" style="margin:0;padding:0"><table class="sub-t"><thead><tr><th scope="col">Provider</th><th scope="col">Precision</th><th scope="col">List price, in / out</th><th scope="col" title="What buyers actually paid per million tokens today, cache hits included">Realized, in / out</th><th scope="col">Cache hits</th><th scope="col">Share of tokens</th><th scope="col">Speed</th><th scope="col" title="Estimated from its tokens and realized prices">Earns per day, est.</th><th scope="col" title="What one of your GPUs would earn per hour, full, at this provider\'s list price. The tick is your GPU cost.">Your GPU-hour at this price</th></tr></thead><tbody>' + rows + '</tbody></table></div></td></tr>';
   }
   function renderModels(R) {
@@ -1036,6 +1116,7 @@ const Engine = (function () {
     S.cost = r.u; S.term = 'custom'; S.months = r.m || 0; S.costLabel = r.p + "'s " + (r.t === 'mo' || r.t === 'res' ? (r.tl || ADJ[r.t]) : ADJ[r.t]) + ' price'; render(); });
   lv.addEventListener('change', () => { S.level = lv.value; render(); });
   $('#demand').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.demand = b.dataset.demand; render(); });
+  $('#stand').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.stand = b.dataset.stand; render(); });
   $('#demand-r').addEventListener('input', e => { if (S.demand === 'share') S.share = +e.target.value / 100; else if (S.demand === 'util') S.util = +e.target.value / 100; render(); });
   $('#wl').addEventListener('change', e => { S.wl = e.target.value; render(); });
   $('#floor').addEventListener('change', e => { S.floor = e.target.value === 'mkt' ? 'mkt' : +e.target.value; render(); });

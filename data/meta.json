@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-08T10:53Z",
+ "generated": "2026-12-08T13:48Z",
  "pricesAt": "2026-12-08T10:03Z",
  "trafficAt": "2026-12-08T10:03Z",
  "dayFrac": 0.4191,
@@ -145,6 +145,132 @@
    "models": 10,
    "ratio": 8.0,
    "hit": 0.0
+  }
+ },
+ "share": {
+  "bp": -1.1721,
+  "bs": 0.5799,
+  "ba": 1.0086,
+  "bd": -0.1639,
+  "fe0": -0.0325,
+  "smin": 0.48,
+  "smax": 1.6,
+  "k": {
+   "lo": 0.263,
+   "mid": 0.674,
+   "hi": 1.56
+  },
+  "fe": {
+   "akashml": 0.009,
+   "alibaba": -1.161,
+   "amazon-bedrock": -0.081,
+   "ambient": -0.172,
+   "antdigital": 0.071,
+   "azure": -0.182,
+   "baidu": -0.615,
+   "baseten": -0.405,
+   "cerebras": 0.09,
+   "chutes": -0.2,
+   "cloudflare": 0.104,
+   "cohere": 0.273,
+   "coreweave": 0.462,
+   "crusoe": 0.073,
+   "darkbloom": -0.345,
+   "decart": 0.142,
+   "deepinfra": 0.516,
+   "deepseek": 0.184,
+   "digitalocean": -0.25,
+   "doubleword": -0.024,
+   "featherless": -0.296,
+   "fireworks": 0.353,
+   "friendli": 0.088,
+   "google-vertex": 0.114,
+   "groq": 0.774,
+   "inceptron": 0.292,
+   "inferact-vllm": -0.031,
+   "inference-net": -0.037,
+   "io-net": -0.641,
+   "ionstream": -0.035,
+   "kt": -0.147,
+   "makora": 0.089,
+   "minimax": 1.006,
+   "mistral": -0.069,
+   "modal": 0.217,
+   "modelrun": -0.061,
+   "moonshotai": -0.067,
+   "morph": -0.021,
+   "near-ai": -0.081,
+   "nebius": 0.421,
+   "nex-agi": 0.031,
+   "nextbit": -0.327,
+   "open-inference": -0.077,
+   "parasail": 0.298,
+   "pareto-inference": 0.083,
+   "particle-ai": 0.08,
+   "pearl-research": -0.219,
+   "primalabs": -0.103,
+   "primeintellect": 0.352,
+   "reka": -0.272,
+   "relace": 0.482,
+   "river": -0.034,
+   "sail-research": -0.287,
+   "sambanova": -0.074,
+   "siliconflow": -0.298,
+   "stepfun": -0.306,
+   "streamlake": -0.162,
+   "tencent": 0.356,
+   "tenstorrent": -0.072,
+   "together": 0.398,
+   "venice": -0.376,
+   "wafer": 0.214,
+   "xiaomi": 0.216,
+   "z-ai": -0.26
+  },
+  "lam": 0.3,
+  "models": 74,
+  "endpoints": 583,
+  "tested": 544,
+  "err": {
+   "med": 2.18,
+   "in2": 0.454,
+   "in3": 0.646
+  },
+  "errFlat3": {
+   "med": 3.88,
+   "in2": 0.298,
+   "in3": 0.433
+  },
+  "errEqual": {
+   "med": 2.72,
+   "in2": 0.344,
+   "in3": 0.546
+  },
+  "ci": {
+   "bp": [
+    -1.43,
+    -0.97
+   ],
+   "bs": [
+    0.42,
+    0.8
+   ],
+   "ba": [
+    0.63,
+    1.36
+   ],
+   "bd": [
+    -0.3,
+    -0.12
+   ]
+  },
+  "authorCloud": {
+   "qwen": "alibaba",
+   "google": "google-vertex",
+   "mistralai": "mistral",
+   "amazon": "amazon-bedrock",
+   "rekaai": "reka",
+   "microsoft": "azure",
+   "inclusionai": "antdigital"
   }
  },
  "fp8Factor": 0.61,

@@ -1,0 +1,373 @@
+{
+ "about": "Where every input to https://siddhant1999.github.io/gpu-token-revenue/ comes from. Human-readable version: https://siddhant1999.github.io/gpu-token-revenue/research.html#sources",
+ "site": "https://siddhant1999.github.io/gpu-token-revenue/",
+ "repository": "https://github.com/siddhant1999/gpu-token-revenue",
+ "snapshot": {
+  "prices": "2026-12-08T10:03Z",
+  "traffic": "2026-12-08T10:03Z",
+  "rental_prices": "2026-12-08",
+  "benchmarks": [
+   "2025-10-29",
+   "2026-12-08"
+  ],
+  "generated": "2026-12-08T13:48Z"
+ },
+ "made_by": "Code, data collection, fitted models and notes produced by Claude (an AI model made by Anthropic) for the site owner (GitHub: siddhant1999). Not independently audited.",
+ "sources": [
+  {
+   "id": "openrouter-models-api",
+   "name": "OpenRouter models API",
+   "publisher": "OpenRouter",
+   "url": "https://openrouter.ai/api/v1/models",
+   "what": "The list of models with name, canonical slug, Hugging Face id, description, context length, creation time and an open-weight flag.",
+   "method": "One GET request by script; models flagged open-weight are kept and variants of one canonical slug merged.",
+   "retrieved": "2026-12-08T10:03Z",
+   "used_in": [
+    "data/models.json: id, name, author, hf, ctx, created"
+   ],
+   "terms": "Public API. Credit as \"Source: OpenRouter (openrouter.ai), as of 8 December 2026\". Terms of service: https://openrouter.ai/terms"
+  },
+  {
+   "id": "openrouter-endpoints-api",
+   "name": "OpenRouter endpoints API",
+   "publisher": "OpenRouter",
+   "url": "https://openrouter.ai/api/v1/models/{author}/{slug}/endpoints",
+   "what": "Per provider endpoint: list prices (prompt, completion, cache read), quantization, service tier, status, uptime over the last day.",
+   "method": "One GET request per open-weight model by script. Prices converted to US dollars per million tokens.",
+   "retrieved": "2026-12-08T10:03Z",
+   "used_in": [
+    "data/models.json eps[]: p, n, tag, tier, q, i, o, c, st, up"
+   ],
+   "terms": "Public API. Same credit line."
+  },
+  {
+   "id": "openrouter-model-pages",
+   "name": "OpenRouter public model pages",
+   "publisher": "OpenRouter",
+   "url": "https://openrouter.ai/{author}/{slug}",
+   "what": "Per provider: tokens served so far in the UTC day, effective input and output price, cache-hit rate; per endpoint: median throughput and latency over 30 minutes; per model: traffic-weighted prices and cache-hit rate.",
+   "method": "Read by script from the data embedded in each page, three pages at a time with a pause. Token counts divided by the fraction of the UTC day elapsed (0.4191) to give tokens per day.",
+   "retrieved": "2026-12-08T10:03Z",
+   "used_in": [
+    "data/models.json eps[]: tok, ei, eo, hit, spd, lat",
+    "data/models.json: vol, wIn, wOut, wHit, spd"
+   ],
+   "terms": "Not part of OpenRouter's CC BY 4.0 Data API datasets. OpenRouter's terms of service (updated 2026-08-31) restrict copying site content with scripts; read them before reuse."
+  },
+  {
+   "id": "huggingface",
+   "name": "Hugging Face model metadata",
+   "publisher": "Hugging Face",
+   "url": "https://huggingface.co/api/models/{id}",
+   "what": "Parameter counts by data type (safetensors) and config.json for each model OpenRouter links to.",
+   "method": "Two GET requests per model by script; cached.",
+   "retrieved": "2026-12-08",
+   "used_in": [
+    "data/models.json: total, active, psrc, E, nat, dense, nohf"
+   ],
+   "terms": "Public API; each model carries its own licence."
+  },
+  {
+   "id": "manual-model-sizes",
+   "name": "Model sizes entered by hand",
+   "publisher": "this site",
+   "url": "https://siddhant1999.github.io/gpu-token-revenue/models.html",
+   "what": "Total and active parameter counts for 43 models where no automatic source states them.",
+   "method": "Typed from model cards and, for models without public weights, press reports. Not re-verified.",
+   "retrieved": "on or before 2026-12-08",
+   "used_in": [
+    "data/models.json: total, active where psrc = \"manual\""
+   ],
+   "terms": "Facts restated; unverified."
+  },
+  {
+   "id": "inferencex",
+   "name": "InferenceX benchmark results",
+   "publisher": "SemiAnalysis",
+   "url": "https://inferencex.semianalysis.com/api/v1/benchmarks?model={key}",
+   "what": "Measured tokens per second per GPU, speed per user, time to first token and cache-hit rate by model, GPU, engine, precision and concurrency.",
+   "method": "GET /api/v1/availability then one request per model key by script. Kept: six GPUs, agentic and 8k/1k chat workloads, median time to first token of 5 s or less, and only runs not beaten on every axis.",
+   "retrieved": "2026-12-08",
+   "covers": "runs dated 2025-10-29 to 2026-12-08",
+   "used_in": [
+    "data/bench.json",
+    "data/meta.json: est, fp8Factor, fw, benchLabel"
+   ],
+   "terms": "InferenceX is open source under Apache 2.0 (https://github.com/SemiAnalysisAI/InferenceX). Credit as \"Source: SemiAnalysis InferenceX\"."
+  },
+  {
+   "id": "phala-pricing",
+   "name": "Phala's price list",
+   "publisher": "Phala",
+   "url": "https://phala.com/pricing",
+   "what": "Token prices for the models Phala lists.",
+   "method": "Typed in by hand.",
+   "retrieved": "2026-12-07",
+   "used_in": [
+    "data/models.json eps[] where ext = 1"
+   ],
+   "terms": "Facts restated from a public price page."
+  },
+  {
+   "id": "savrn-ai-index",
+   "name": "SAVRN AI index GPU price tables",
+   "publisher": "SAVRN",
+   "url": "https://savrn.com/ai-index/pricing/gpus/{gpu}",
+   "pages": [
+    "https://savrn.com/ai-index/pricing/gpus/b200",
+    "https://savrn.com/ai-index/pricing/gpus/b300",
+    "https://savrn.com/ai-index/pricing/gpus/gb200",
+    "https://savrn.com/ai-index/pricing/gpus/gb300",
+    "https://savrn.com/ai-index/pricing/gpus/h100",
+    "https://savrn.com/ai-index/pricing/gpus/h200"
+   ],
+   "what": "Published GPU rental prices per provider with terms, availability and the date and result of the tracker's own last check.",
+   "method": "Six pages downloaded by script (one request each) and their tables parsed: 478 table rows.",
+   "retrieved": "2026-12-08",
+   "used_in": [
+    "data/quotes.json rows[] where via includes \"savrn\""
+   ],
+   "terms": "© SAVRN, CC BY 4.0 (https://savrn.com/data-catalog). Changes made: merged with other reads, normalised to US dollars per GPU-hour, tagged by contract length and order size, filtered. robots.txt allows search and AI input, not training.",
+   "license": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "id": "impossible-cloud-feed",
+   "name": "Impossible Cloud GPU offers feed",
+   "publisher": "Impossible Cloud",
+   "url": "https://console.impossiblecloud.com/api/gpu/offers",
+   "what": "Offers with GPU model, nodes, region, availability and price per GPU-hour by contract length.",
+   "method": "One GET request by script. The feed was stamped 2026-11-07 when read.",
+   "retrieved": "2026-12-08",
+   "used_in": [
+    "data/quotes.json rows[] where via includes \"feed\""
+   ],
+   "terms": "Public feed; facts restated."
+  },
+  {
+   "id": "provider-pricing-pages",
+   "name": "Provider pricing pages and price APIs",
+   "publisher": "the providers",
+   "url": "https://siddhant1999.github.io/gpu-token-revenue/rental-prices.html",
+   "what": "Published GPU rental prices read directly from 30 sites.",
+   "method": "Read by Claude and by research subagents (smaller Claude models) on 8 December 2026; the pages the typical prices lean on were read twice.",
+   "retrieved": "2026-12-08",
+   "hosts": [
+    {
+     "host": "console.impossiblecloud.com",
+     "rows": 47
+    },
+    {
+     "host": "verda.com",
+     "rows": 22
+    },
+    {
+     "host": "www.together.ai",
+     "rows": 19
+    },
+    {
+     "host": "www.civo.com",
+     "rows": 17
+    },
+    {
+     "host": "ferried.ai",
+     "rows": 15
+    },
+    {
+     "host": "cloud.google.com",
+     "rows": 13
+    },
+    {
+     "host": "www.coreweave.com",
+     "rows": 13
+    },
+    {
+     "host": "gpurentals.ai",
+     "rows": 10
+    },
+    {
+     "host": "prices.azure.com",
+     "rows": 10
+    },
+    {
+     "host": "www.hyperstack.cloud",
+     "rows": 9
+    },
+    {
+     "host": "astra-intellectus.com",
+     "rows": 7
+    },
+    {
+     "host": "www.nebius.com",
+     "rows": 7
+    },
+    {
+     "host": "www.crusoe.ai",
+     "rows": 6
+    },
+    {
+     "host": "www.digitalocean.com",
+     "rows": 6
+    },
+    {
+     "host": "aws.amazon.com",
+     "rows": 5
+    },
+    {
+     "host": "nebius.com",
+     "rows": 5
+    },
+    {
+     "host": "www.runpod.io",
+     "rows": 5
+    },
+    {
+     "host": "lambda.ai",
+     "rows": 3
+    },
+    {
+     "host": "massedcompute.com",
+     "rows": 3
+    },
+    {
+     "host": "www.spheron.network",
+     "rows": 3
+    },
+    {
+     "host": "www.vultr.com",
+     "rows": 3
+    },
+    {
+     "host": "lambda.com",
+     "rows": 2
+    },
+    {
+     "host": "api.runpod.io",
+     "rows": 1
+    },
+    {
+     "host": "b0.p.awsstatic.com",
+     "rows": 1
+    },
+    {
+     "host": "docs.cloud.google.com",
+     "rows": 1
+    },
+    {
+     "host": "instances.vantage.sh",
+     "rows": 1
+    },
+    {
+     "host": "modal.com",
+     "rows": 1
+    },
+    {
+     "host": "www.nodus-compute.ai",
+     "rows": 1
+    },
+    {
+     "host": "www.oracle.com",
+     "rows": 1
+    },
+    {
+     "host": "www.voltagepark.com",
+     "rows": 1
+    }
+   ],
+   "used_in": [
+    "data/quotes.json rows[] where via includes \"page\" or \"check\"; each row has its own url"
+   ],
+   "terms": "Facts restated from public price pages; each row links to its page."
+  },
+  {
+   "id": "other-trackers",
+   "name": "Other price trackers and broker rate cards",
+   "publisher": "various",
+   "url": "https://siddhant1999.github.io/gpu-token-revenue/rental-prices.html",
+   "what": "Prices reported only by another tracker or a broker.",
+   "method": "Read by research subagents. Rows reported only by another tracker are kept but not counted.",
+   "retrieved": "2026-12-08",
+   "hosts": [
+    {
+     "host": "gpurentals.ai",
+     "rows": 15
+    },
+    {
+     "host": "instances.vantage.sh",
+     "rows": 7
+    },
+    {
+     "host": "savrn.com",
+     "rows": 3
+    },
+    {
+     "host": "www.thundercompute.com",
+     "rows": 3
+    },
+    {
+     "host": "gpuwerk.com",
+     "rows": 2
+    },
+    {
+     "host": "iotdigitaltwinplm.com",
+     "rows": 2
+    },
+    {
+     "host": "gpuperhour.com",
+     "rows": 1
+    },
+    {
+     "host": "metrocoloadvisory.com",
+     "rows": 1
+    },
+    {
+     "host": "www.nasdaq.com",
+     "rows": 1
+    },
+    {
+     "host": "www.spheron.network",
+     "rows": 1
+    }
+   ],
+   "used_in": [
+    "data/quotes.json rows[] where via is [\"tracker\"]"
+   ],
+   "terms": "Facts restated; unverified."
+  },
+  {
+   "id": "openrouter-docs",
+   "name": "OpenRouter documentation and terms",
+   "publisher": "OpenRouter",
+   "url": "https://openrouter.ai/docs/guides/routing/provider-selection",
+   "pages": [
+    "https://openrouter.ai/docs/guides/routing/provider-selection",
+    "https://openrouter.ai/docs/guides/providers/traffic-routing",
+    "https://openrouter.ai/docs/guides/community/for-providers",
+    "https://openrouter.ai/providers/apply",
+    "https://openrouter.ai/terms",
+    "https://openrouter.ai/docs/cookbook/administration/data-api"
+   ],
+   "what": "How default routing weighs providers, how providers are listed, uptime bands, data licence and terms.",
+   "method": "Read on 8 December 2026; paraphrased in the research notes.",
+   "retrieved": "2026-12-08",
+   "used_in": [
+    "research notes: share model structure and context"
+   ],
+   "terms": "Paraphrased with links."
+  },
+  {
+   "id": "derived",
+   "name": "Computed on this site",
+   "publisher": "this site",
+   "url": "https://siddhant1999.github.io/gpu-token-revenue/research.html#method",
+   "what": "Throughput scaling law, traffic-share model, typical rental prices, provider revenue estimates, margins.",
+   "method": "See the research notes. Two independent implementations agree on every value compared.",
+   "retrieved": "2026-12-08T13:48Z",
+   "used_in": [
+    "data/meta.json: est, share",
+    "data/models.json: w, sref",
+    "the calculator page"
+   ],
+   "terms": "No licence chosen yet."
+  }
+ ]
+}
