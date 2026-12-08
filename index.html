@@ -418,7 +418,7 @@ tr.d>td{background:var(--plane);padding:14px 16px;text-align:left;white-space:no
 </style>
 <section class="panel" id="about">
   <h2>Sources and research behind this page</h2>
-  <p class="hint" style="max-width:96ch;margin:6px 0 10px">A one-day snapshot: 150 open-weight models and 820 provider endpoints on OpenRouter, 2,856 benchmark runs, and 480 published GPU rental prices. Every figure on this page is computed in your browser from four data files. Where each input comes from:</p>
+  <p class="hint" style="max-width:96ch;margin:6px 0 10px">A one-day snapshot: 150 open-weight models and 820 provider endpoints on OpenRouter, 2,856 benchmark runs, and 480 published GPU rental prices. Every figure on this page is computed in your browser from four data files (<a href="data/models.json">models.json</a> · <a href="data/bench.json">bench.json</a> · <a href="data/quotes.json">quotes.json</a> · <a href="data/meta.json">meta.json</a>). Where each input comes from:</p>
   <div class="scroll"><table>
     <thead><tr><th scope="col">What</th><th scope="col">Source</th><th scope="col">How and when it was read</th></tr></thead>
     <tbody>
@@ -427,7 +427,8 @@ tr.d>td{background:var(--plane);padding:14px 16px;text-align:left;white-space:no
       <tr><td>Throughput per GPU</td><td><a href="https://inferencex.semianalysis.com/" target="_blank" rel="noopener">InferenceX</a> by SemiAnalysis</td><td>public API, runs dated 2025-10-29 to 2026-12-08</td></tr>
       <tr><td>Model sizes</td><td>Hugging Face metadata, OpenRouter descriptions, 43 entered by hand</td><td>by script and by hand</td></tr>
       <tr><td>GPU rental prices</td><td><a href="https://savrn.com/ai-index/pricing/gpus/b300" target="_blank" rel="noopener">SAVRN AI index</a> tables (© SAVRN, CC BY 4.0), provider pricing pages, the Impossible Cloud feed, two brokers</td><td>collected 8 December 2026; 531 rows, each with its source link</td></tr>
-      <tr><td>Share of traffic, scaling law, typical rental price, provider earnings, margins</td><td>computed here</td><td>method and accuracy in the research notes</td></tr>
+      <tr><td>Share of traffic you would win</td><td>estimated here from your price and speed, with a model fitted to the day's split of tokens between providers</td><td>tested on 544 real provider listings: within a factor of two 45% of the time, within a factor of three 65% (a flat 3% share: 30% and 43%)</td></tr>
+      <tr><td>Throughput for models with no benchmark, typical rental price, provider earnings, margins</td><td>computed here</td><td>method in the research notes; throughput estimates are good to about a factor of two, provider earnings to about ±40%</td></tr>
     </tbody>
   </table></div>
   <p class="links"><a href="research.html">Sources, method and research notes</a> <a href="rental-prices.html">Every rental price with its source</a> <a href="models.html">Every model</a> <a href="data/README.md">Data dictionary</a> <a href="data/sources.json">Source list (JSON)</a> <a href="llms.txt">llms.txt for AI agents</a></p>
