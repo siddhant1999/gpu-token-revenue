@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU Token Revenue Calculator</title>
+<meta name="description" content="A calculator that ranks the open-weight models on OpenRouter by what they would earn on a chosen NVIDIA GPU setup: B300, GB300 NVL72, B200, GB200, H200 or H100. Set the GPU count, the rental price per hour, the selling price level and a traffic share to see fit, revenue and margin per model, plus a table of what each inference provider serves and earns. Also lists published GPU rental prices by contract length (spot, on demand, 1 year, 2 years, 3 years, 5 years) with sources, sized to the order, and compares margin and total commitment at each. Tables, meters and sliders on a cool grey instrument-panel layout. Also called a GPU inference revenue or token economics calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: an instrument panel for GPU token economics. Cool neutral plane, white work surfaces, one blue for every data mark, status colour only for pays / below cost. Controls first, then the answer, then ranked tables. */
+:root{--plane:#f2f4f7;--surface:#fff;--ink:#151a21;--ink2:#5a6472;--line:#e1e5eb;--line2:#c6cdd7;--accent:#257de0;--accent-ink:#1757ac;--track:#cce3fd;--good:#006c10;--bad:#b42324;--warn:#8a5a00;--chip:#eef1f5;--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--plane:#0c0f13;--surface:#161a20;--ink:#e9ecf0;--ink2:#9aa3ae;--line:#2a3038;--line2:#3d4651;--accent:#338ced;--accent-ink:#84b9f3;--track:#12305a;--good:#53c556;--bad:#eb6263;--warn:#fbb315;--chip:#1f252d;color-scheme:dark}}
+:root[data-theme="dark"]{--plane:#0c0f13;--surface:#161a20;--ink:#e9ecf0;--ink2:#9aa3ae;--line:#2a3038;--line2:#3d4651;--accent:#338ced;--accent-ink:#84b9f3;--track:#12305a;--good:#53c556;--bad:#eb6263;--warn:#fbb315;--chip:#1f252d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);font:400 15px/1.5 var(--sans);-webkit-text-size-adjust:100%}
+main{max-width:1240px;margin:0 auto;padding:22px 20px 64px;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{text-wrap:balance;margin:0;font-weight:600}
+h2{font-size:18px;line-height:1.3}
+p{margin:0}
+a{color:var(--accent-ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.hint{color:var(--ink2);font-size:13px;line-height:1.45}
+.scroll{overflow-x:auto;margin:0 -20px;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.top{display:flex;flex-direction:column;gap:8px;padding:6px 2px 0}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.top h1{font-size:30px;line-height:1.15;letter-spacing:-.01em}
+.lede{max-width:68ch;color:var(--ink2);font-size:16px}
+.top-row{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
+.fresh{font:400 12.5px/1.5 var(--mono);color:var(--ink2);max-width:92ch}
+.top nav{display:flex;gap:16px;font-size:14px}
+</style>
+<header class="top">
+  <p class="eyebrow">Open-weight inference on OpenRouter</p>
+  <h1>What should these GPUs serve?</h1>
+  <p class="lede">Choose the hardware and a contract length, or type what a GPU-hour costs you. Each open-weight model on OpenRouter is then sized against that hardware, priced at today's provider rates, and ranked by what it would earn.</p>
+  <div class="top-row">
+    <p class="fresh" id="fresh">Loading prices, traffic and benchmarks…</p>
+    <nav aria-label="Sections"><a href="#models">Models</a><a href="#providers">Providers</a><a href="#rent">GPU prices</a><a href="#method">Method</a></nav>
+  </div>
+</header>
+
+<style>
+.setup{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px 26px}
+.ctl{display:flex;flex-direction:column;gap:8px;min-width:0;grid-column:span 6}
+.ctl.w4{grid-column:span 4}.ctl.w8{grid-column:span 8}.ctl.w12{grid-column:span 12}
+@media (max-width:860px){.ctl,.ctl.w4,.ctl.w8{grid-column:span 12}}
+.ctl>label,.ctl-h>label,.lab{font-weight:600;font-size:13.5px}
+.ctl-h{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.ctl-h output{font:400 12.5px var(--mono);color:var(--ink2)}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.presets button{font:500 13.5px/1 var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--line2);border-radius:7px;padding:8px 11px;cursor:pointer}
+.seg button:hover,.presets button:hover{border-color:var(--accent)}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.seg.sm button{padding:6px 9px;font-size:13px}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button{font-size:12.5px;padding:6px 8px;color:var(--ink2)}
+.presets button b{font:500 12.5px var(--mono);color:var(--ink)}
+.terms button b{font:500 12.5px var(--mono);margin-left:2px}
+.terms button:disabled b{font-weight:400}
+.mini{font:500 12.5px/1 var(--sans);color:var(--accent-ink);background:transparent;border:1px solid var(--line2);border-radius:6px;padding:5px 9px;cursor:pointer;white-space:nowrap}
+.mini:hover{border-color:var(--accent)}
+.mini:disabled{color:var(--ink2);cursor:default;border-color:var(--line)}
+input[type=number],input[type=search],select{font:500 14px/1.2 var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--line2);border-radius:7px;padding:8px 10px;min-width:0}
+input[type=number]{font-family:var(--mono);width:96px}
+select{max-width:100%}
+input[type=range]{accent-color:var(--accent);flex:1 1 160px;min-width:120px}
+.unit{font:500 14px var(--mono);color:var(--ink2)}
+.adv{grid-column:span 12;border-top:1px solid var(--line);padding-top:12px}
+.adv summary{cursor:pointer;font-weight:600;font-size:13.5px}
+.adv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 26px;margin-top:14px}
+.adv-grid .ctl{grid-column:auto}
+.adv-grid output{font:400 12.5px var(--mono);color:var(--ink2)}
+</style>
+<section class="panel setup" id="setup" aria-label="Your hardware and assumptions">
+  <div class="ctl w8">
+    <span class="lab" id="l-chip">GPU</span>
+    <div class="seg" id="chips" role="group" aria-labelledby="l-chip"></div>
+    <p class="hint" id="chip-note"></p>
+  </div>
+  <div class="ctl w4">
+    <div class="ctl-h"><label for="n">How many GPUs</label><output id="vram" for="n"></output></div>
+    <div class="row"><div class="seg sm" id="counts" role="group" aria-label="Common GPU counts"></div><input id="n" type="number" min="1" max="576" step="1" inputmode="numeric"></div>
+  </div>
+  <div class="ctl">
+    <div class="ctl-h"><label for="cost">What one GPU-hour costs you</label><output id="bill" for="cost cost-r"></output></div>
+    <div class="row"><span class="unit">$</span><input id="cost" type="number" min="0" max="100" step="0.05" inputmode="decimal"><input id="cost-r" type="range" min="0.5" max="25" step="0.05" aria-label="GPU cost per hour"></div>
+    <div class="seg sm terms" id="terms" role="group" aria-label="Typical published price by contract length"></div>
+    <p class="hint" id="terms-note"></p>
+  </div>
+  <div class="ctl">
+    <label for="level">Price you sell tokens at</label>
+    <select id="level"></select>
+    <p class="hint" id="level-note"></p>
+  </div>
+  <div class="ctl w12">
+    <span class="lab" id="l-demand">How full the GPUs run</span>
+    <div class="row">
+      <div class="seg" id="demand" role="group" aria-labelledby="l-demand"></div>
+      <input id="demand-r" type="range" aria-label="Demand level"><output id="demand-o" class="num" for="demand-r"></output>
+    </div>
+    <p class="hint" id="demand-note"></p>
+  </div>
+  <details class="adv" id="adv">
+    <summary>Serving assumptions</summary>
+    <div class="adv-grid">
+      <div class="ctl"><label for="wl">Traffic shape</label>
+        <select id="wl"><option value="auto">Auto: by each model's cache-hit rate</option><option value="a">Agentic coding: long cached contexts</option><option value="c">Chat: 8k tokens in, 1k out</option></select>
+        <p class="hint">Sets the mix of fresh input, cached input and output tokens, which decides both throughput and billing.</p></div>
+      <div class="ctl"><label for="floor">Minimum speed per user</label>
+        <select id="floor"><option value="mkt">Match the market's median speed</option><option value="35">35 tokens/s</option><option value="50">50 tokens/s</option><option value="100">100 tokens/s</option></select>
+        <p class="hint">Packing more sessions onto a GPU raises throughput and slows each one. Slower than the market loses routing.</p></div>
+      <div class="ctl"><label for="prec">Lowest precision you will serve</label>
+        <select id="prec"><option value="4">FP4 allowed</option><option value="8">FP8 or higher</option></select>
+        <p class="hint">FP4 halves memory and is what most benchmark runs on Blackwell use. Some buyers filter it out.</p></div>
+      <div class="ctl"><div class="ctl-h"><label for="eff">Throughput you reach vs benchmark</label><output id="eff-o" for="eff"></output></div>
+        <input id="eff" type="range" min="30" max="120" step="5">
+        <p class="hint">Benchmarks are tuned runs. Lower this for a first deployment.</p></div>
+      <div class="ctl"><div class="ctl-h"><label for="headroom">GPU memory kept free</label><output id="headroom-o" for="headroom"></output></div>
+        <input id="headroom" type="range" min="10" max="40" step="5">
+        <p class="hint">Room for the KV cache, used to size models that have no benchmark run.</p></div>
+    </div>
+  </details>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:1.25fr 1.25fr 1fr 1fr;gap:14px}
+@media (max-width:980px){.kpis{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.kpis{grid-template-columns:1fr}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.t-l{font-size:13px;color:var(--ink2)}
+.t-v{font:600 28px/1.15 var(--sans);letter-spacing:-.01em;overflow-wrap:anywhere}
+.tile.hero .t-v{font-size:48px;line-height:1.05}
+.t-v.sm{font-size:22px;line-height:1.25}
+.t-s{font-size:13px;color:var(--ink2)}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.reading{max-width:86ch;font-size:15.5px;margin-bottom:16px}
+.h-sm{font-size:15px;margin-bottom:6px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{font-weight:600;font-size:12px;line-height:1.25;color:var(--ink2);text-align:right;vertical-align:bottom;padding:8px;border-bottom:1px solid var(--line2)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top;white-space:nowrap}
+td .sub{display:block;font-size:12px;color:var(--ink2);font-family:var(--sans);white-space:nowrap}
+.nm{font-weight:600}
+.badge{display:inline-block;font:500 11px/1 var(--sans);padding:3px 6px;border-radius:5px;background:var(--chip);color:var(--ink2);white-space:nowrap;border:1px solid transparent}
+.badge.m{color:var(--accent-ink);border-color:var(--accent);background:transparent}
+.badge.w{color:var(--warn);border-color:currentColor;background:transparent}
+.badge.g{color:var(--good);border-color:currentColor;background:transparent}
+.badge.b{color:var(--bad);border-color:currentColor;background:transparent}
+.meter{display:inline-block;width:54px;height:6px;border-radius:3px;background:var(--track);vertical-align:middle;margin-right:8px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:3px 0 0 3px}
+#mix tfoot td{border-bottom:0;font-weight:600}
+#mix td.idle,.idle{color:var(--ink2);font-weight:400}
+#ct tr.on td{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+#ct tr.on td:first-child{box-shadow:inset 3px 0 0 var(--accent);padding-left:10px}
+#ct td:last-child{width:1%}
+</style>
+<section id="answer" aria-live="polite" style="display:flex;flex-direction:column;gap:14px">
+  <div class="kpis">
+    <div class="tile hero"><p class="t-l">Margin per day after the GPU bill</p><p class="t-v" id="k-margin">–</p><p class="t-s" id="k-margin-s">&nbsp;</p></div>
+    <div class="tile"><p class="t-l">Best single model</p><p class="t-v sm" id="k-best">–</p><p class="t-s" id="k-best-s">&nbsp;</p></div>
+    <div class="tile"><p class="t-l">GPU bill per day</p><p class="t-v" id="k-bill">–</p><p class="t-s" id="k-bill-s">&nbsp;</p></div>
+    <div class="tile"><p class="t-l">GPUs earning more than they cost</p><p class="t-v" id="k-pay">–</p><p class="t-s" id="k-pay-s">&nbsp;</p></div>
+  </div>
+  <div class="panel">
+    <p class="reading" id="reading">&nbsp;</p>
+    <h2 class="h-sm">Best use of these GPUs</h2>
+    <p class="hint" style="margin-bottom:6px">The combination of replicas that earns the most from these GPUs. They count as already paid for, so a replica is kept even when it earns less than its GPUs cost.</p>
+    <div class="scroll"><table id="mix">
+      <thead><tr><th scope="col">Model</th><th scope="col">GPUs</th><th scope="col">How full</th><th scope="col">Revenue per day</th><th scope="col">Earns per GPU-hour</th><th scope="col">Against your cost</th></tr></thead>
+      <tbody><tr><td colspan="6" class="idle">Loading…</td></tr></tbody><tfoot></tfoot>
+    </table></div>
+    <div id="ct-wrap">
+    <h2 class="h-sm" style="margin-top:24px">The same GPUs at each contract length</h2>
+    <p class="hint" id="ct-note" style="margin-bottom:6px;max-width:96ch"></p>
+    <div class="scroll"><table id="ct">
+      <thead><tr><th scope="col">Contract</th><th scope="col" title="Middle of each provider's best published price open to this order; the range is every counted price">Typical price per GPU-hour</th><th scope="col">GPU bill per day</th><th scope="col" title="Today's token revenue minus that bill">Margin per day</th><th scope="col" title="Price × GPUs × every hour of the term">You commit to</th><th scope="col" title="How far token revenue can drop before it only just covers the GPU bill">Revenue can fall by</th><th scope="col"><span style="position:absolute;left:-9999px">Apply</span></th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.sec-h{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#q{width:170px;font-weight:400}
+#tbl th button{all:unset;cursor:pointer;font:inherit;color:inherit}
+#tbl th button:hover{color:var(--ink)}
+#tbl th[aria-sort] button{color:var(--ink)}
+#tbl th[aria-sort] button::after{content:" ↓";font-family:var(--mono)}
+#tbl tbody tr.r{cursor:pointer}
+#tbl tbody tr.r:hover td{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+#tbl tbody tr.r.off td{color:var(--ink2)}
+#tbl td.c-model{min-width:190px;max-width:250px;white-space:normal}
+#tbl th{max-width:104px}
+.who{display:block;font-size:12px;color:var(--ink2);font-weight:400}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.bar{display:block;position:relative;width:72px;height:8px;margin:5px 0 0 auto;background:var(--track);border-radius:4px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.bar b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);border-radius:1px}
+tr.d>td{background:var(--plane);padding:14px 16px;text-align:left;white-space:normal}
+.d-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 26px;margin-bottom:12px}
+.d-grid h3{font-size:12px;color:var(--ink2);margin-bottom:3px}
+.d-grid p{font-size:13.5px}
+.sub-t{font-size:12.5px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.sub-t th,.sub-t td{padding:6px 9px}
+.sub-t th{max-width:110px}
+.sub-t td:first-child,.sub-t th:first-child{text-align:left}
+.sub-t th:first-child,.sub-t td:first-child{padding-left:10px}
+.sub-t th:last-child,.sub-t td:last-child{padding-right:10px}
+.sub-t tr:last-child td{border-bottom:0}
+.legend{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--ink2)}
+.legend .key{display:inline-flex;gap:6px;align-items:center}
+.legend .key b{display:inline-block;width:2px;height:12px;background:var(--ink)}
+</style>
+<section class="panel" id="models">
+  <div class="sec-h">
+    <h2>Models, ranked</h2>
+    <div class="tools">
+      <div class="seg sm" id="view" role="group" aria-label="Which models to list"></div>
+      <input id="q" type="search" placeholder="Filter by name" aria-label="Filter models by name">
+    </div>
+  </div>
+  <p class="hint" id="models-note" style="margin-bottom:8px">Each row sizes one model on its own: as many replicas as its demand pays for, up to your GPU count. Select a row for the benchmark behind it and every provider's price.</p>
+  <div class="scroll"><table id="tbl">
+    <thead><tr>
+      <th scope="col"><button data-sort="name" title="Model and where its throughput figure comes from">Model</button></th>
+      <th scope="col" title="Replicas × GPUs per replica, and the precision served">GPUs used</th>
+      <th scope="col" title="Tokens per second per GPU: all input tokens, then output tokens">Tokens/s per GPU</th>
+      <th scope="col" title="Dollars per million tokens: input / output, then cached input">Selling price</th>
+      <th scope="col"><button data-sort="rcap" title="What one GPU earns per hour if it is busy all the time. The tick marks your GPU cost.">Earns per GPU-hour, full</button></th>
+      <th scope="col"><button data-sort="vol" title="All tokens routed to this model through OpenRouter per day, every provider">OpenRouter traffic</button></th>
+      <th scope="col" title="Share of the GPUs' capacity your demand fills">How full</th>
+      <th scope="col"><button data-sort="rev" title="Token revenue per day at that fill">Revenue per day</button></th>
+      <th scope="col"><button data-sort="margin" title="Revenue minus the cost of the GPUs this model occupies">Margin per day</button></th>
+    </tr></thead>
+    <tbody><tr><td colspan="9" style="text-align:left;color:var(--ink2)">Loading…</td></tr></tbody>
+  </table></div>
+  <div class="legend">
+    <span><span class="badge m">Measured</span> InferenceX benchmark of this model on this GPU</span>
+    <span><span class="badge">Sibling run</span> benchmark of a same-architecture checkpoint</span>
+    <span><span class="badge">Scaled</span> benchmark from another GPU or a larger setup, rescaled</span>
+    <span><span class="badge">Estimate</span> from a size-based scaling law, good to about a factor of two</span>
+    <span><span class="badge w">! weights gated</span> not openly downloadable yet, so left out of the plan</span>
+    <span><span class="badge">thin market</span> all its OpenRouter traffic would not fill one replica</span>
+    <span class="key"><b></b> your GPU cost per hour</span>
+  </div>
+</section>
+
+<style>
+#prov tr.named td:first-child{font-weight:600}
+#prov tr.named td:first-child::after{content:"named in your brief";font:500 11px/1 var(--sans);margin-left:8px;padding:3px 6px;border-radius:5px;background:var(--chip);color:var(--ink2)}
+.btn{font:500 13.5px/1 var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--line2);border-radius:7px;padding:8px 12px;cursor:pointer;margin-top:12px}
+.btn:hover{border-color:var(--accent)}
+</style>
+<section class="panel" id="providers">
+  <div class="sec-h"><h2>What providers serve and earn today</h2></div>
+  <p class="hint" id="prov-note" style="margin-bottom:8px;max-width:96ch">Open-weight models only, paid traffic routed through OpenRouter. Revenue is estimated from each provider's token volume and realized prices; the split between input and output tokens is not published, so treat it as good to about ±40%.</p>
+  <div class="scroll"><table id="prov">
+    <thead><tr>
+      <th scope="col">Provider</th>
+      <th scope="col" title="Open-weight models with an active endpoint">Models</th>
+      <th scope="col" title="Tokens per day across those models, extrapolated from the day so far">Tokens per day</th>
+      <th scope="col" title="Share of all open-weight tokens on OpenRouter">Share of traffic</th>
+      <th scope="col" title="Tokens × realized price per token">Revenue per day, est.</th>
+      <th scope="col" title="Revenue per token against what the same tokens earn at the market-average realized price. With no traffic, list prices are compared instead (marked †).">Price vs market</th>
+      <th scope="col" title="Median tokens per second per user against the market median, weighted by traffic">Speed vs market</th>
+      <th scope="col" id="prov-gpu-h" title="GPUs of the selected type needed to carry this traffic at benchmark throughput, running full">GPUs needed</th>
+      <th scope="col" title="Revenue divided by those GPU-hours">Revenue per GPU-hour</th>
+    </tr></thead>
+    <tbody><tr><td colspan="9" style="text-align:left;color:var(--ink2)">Loading…</td></tr></tbody>
+  </table></div>
+  <button class="btn" id="prov-more" type="button">Show all providers</button>
+</section>
+
+<style>
+#rt td{white-space:normal}
+#rt td.num,#rt td.nw{white-space:nowrap}
+#rt td.c-prov{min-width:180px;max-width:250px}
+#rt td.c-pub{min-width:230px;max-width:400px;text-align:left;font-size:13px}
+#rt th.l{text-align:left}
+#rt tr.off td{color:var(--ink2)}
+#rt tr.off a{color:var(--ink2)}
+#rt a.nm{text-decoration:none}
+#rt a.nm:hover{text-decoration:underline}
+#rt td:last-child{width:1%}
+.checks{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13.5px;align-items:center;margin:10px 0 6px}
+.checks label{display:inline-flex;gap:7px;align-items:center;cursor:pointer}
+.checks input{accent-color:var(--accent);width:15px;height:15px;margin:0}
+#rq{width:170px;font-weight:400}
+</style>
+<section class="panel" id="rent">
+  <div class="sec-h">
+    <h2 id="rent-h">What these GPUs rent for</h2>
+    <div class="tools"><input id="rq" type="search" placeholder="Filter by provider" aria-label="Filter rental prices by provider"></div>
+  </div>
+  <p class="hint" id="rent-note" style="max-width:96ch"></p>
+  <div class="seg sm" id="rterm" role="group" aria-label="Contract length" style="margin-top:12px"></div>
+  <div class="checks">
+    <label><input type="checkbox" id="rfit" checked> <span id="rfit-l">Only prices open to this order</span></label>
+    <label><input type="checkbox" id="rall"> Include prices left out of the summary</label>
+  </div>
+  <div class="scroll"><table id="rt">
+    <thead><tr><th scope="col">Provider and offer</th><th scope="col">Per GPU-hour</th><th scope="col" title="The smallest order the price is published for">Smallest order</th><th scope="col" class="l">As published</th><th scope="col" title="Last date the price was seen, and where">Seen</th><th scope="col"><span style="position:absolute;left:-9999px">Apply</span></th></tr></thead>
+    <tbody><tr><td colspan="6" class="idle" style="text-align:left">Loading…</td></tr></tbody>
+  </table></div>
+  <button class="btn" id="rent-more" type="button" hidden>Show all</button>
+  <p class="hint" id="rent-foot" style="margin-top:12px;max-width:96ch"></p>
+</section>
+
+<style>
+#method figure{margin:14px 0 6px}
+#method svg{display:block;max-width:100%;min-width:640px;height:auto;color:var(--ink)}
+#method figcaption{font-size:13px;color:var(--ink2);margin-top:8px;max-width:86ch}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px 30px;margin-top:18px}
+.notes h3{font-size:14px;margin-bottom:6px}
+.notes ul,.src{margin:0;padding-left:18px;font-size:13.5px;color:var(--ink);display:flex;flex-direction:column;gap:6px}
+.src{margin-top:8px;color:var(--ink2);font-size:13px}
+.fig-scroll{overflow-x:auto}
+</style>
+<section class="panel" id="method">
+  <h2>How the numbers are built</h2>
+  <figure>
+    <div class="fig-scroll">
+    <svg viewBox="0 0 920 300" width="920" height="300" role="img" aria-label="Benchmarked tokens per second times the price per token gives earnings per GPU-hour when full. Your share of the model's daily OpenRouter traffic, divided by what the GPUs can serve, gives how full they run. Earnings times fill gives revenue; subtracting the GPU bill gives margin.">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.2">
+        <rect x="10" y="12" width="210" height="54" rx="8"/><rect x="240" y="12" width="210" height="54" rx="8"/><rect x="470" y="12" width="210" height="54" rx="8"/><rect x="700" y="12" width="210" height="54" rx="8"/>
+        <rect x="125" y="124" width="210" height="54" rx="8"/><rect x="470" y="124" width="210" height="54" rx="8" stroke="#257de0" stroke-width="2.2"/>
+        <rect x="297" y="234" width="210" height="54" rx="8"/><rect x="700" y="234" width="210" height="54" rx="8"/>
+        <g marker-end="url(#ah)">
+          <line x1="115" y1="66" x2="196" y2="122"/><line x1="345" y1="66" x2="264" y2="122"/>
+          <line x1="575" y1="66" x2="575" y2="122"/><line x1="335" y1="151" x2="468" y2="151"/>
+          <line x1="230" y1="178" x2="352" y2="232"/><line x1="575" y1="178" x2="452" y2="232"/>
+          <line x1="507" y1="261" x2="698" y2="261"/><line x1="805" y1="66" x2="805" y2="232"/>
+        </g>
+      </g>
+      <g fill="currentColor" font-family="IBM Plex Sans, system-ui, sans-serif" text-anchor="middle">
+        <g font-size="13" font-weight="600">
+          <text x="115" y="35">Tokens/s per GPU</text><text x="345" y="35">Price per million tokens</text><text x="575" y="35">Model's tokens per day</text><text x="805" y="35">GPU price per hour</text>
+          <text x="230" y="147">Earns per GPU-hour, full</text><text x="575" y="147">How full the GPUs run</text>
+          <text x="402" y="257">Revenue per day</text><text x="805" y="257">Margin per day</text>
+        </g>
+        <g font-size="11.5" opacity=".72">
+          <text x="115" y="53">InferenceX benchmark runs</text><text x="345" y="53">OpenRouter provider prices</text><text x="575" y="53">OpenRouter traffic</text><text x="805" y="53">you set it</text>
+          <text x="230" y="165">throughput × price</text><text x="575" y="165">your share × traffic ÷ capacity</text>
+          <text x="402" y="275">earnings × fill × GPUs × 24 h</text><text x="805" y="275">revenue − GPU bill</text>
+          <text x="402" y="143">capacity</text><text x="606" y="98" text-anchor="start">your share</text><text x="602" y="253">minus</text><text x="813" y="150" text-anchor="start">× GPUs × 24 h</text>
+        </g>
+      </g>
+    </svg>
+    </div>
+    <figcaption>Two measured inputs set what a busy GPU earns. A third, the model's traffic, sets how busy it can be. For most models on a rack of fast GPUs, traffic is the limit: the box outlined in blue decides the answer more often than throughput does.</figcaption>
+  </figure>
+  <div class="notes">
+    <div><h3>Measured</h3><ul id="n-measured">
+      <li>Throughput comes from InferenceX, SemiAnalysis's open benchmark: tokens per second per GPU for a model, GPU, engine and precision, swept across concurrency. The page keeps runs whose median time to first token is 5 seconds or less and picks the highest-output run that meets your speed floor.</li>
+      <li>Two traffic shapes are benchmarked. Agentic coding replays long multi-turn sessions where about 97% of input is served from cache. Chat is 8k tokens in, 1k out, with no cache.</li>
+      <li>List prices per provider come from the OpenRouter API. Token volume, realized prices, cache-hit rates and speed per provider come from OpenRouter's public model pages.</li>
+      <li>GPU rental prices are published prices only: the SAVRN price index's table for each GPU, provider pricing pages and price APIs read directly, and Impossible Cloud's public offers feed. Node, instance and rack prices are divided by their GPU count. The same price seen by several reads is one row.</li>
+    </ul></div>
+    <div><h3>Assumed</h3><ul id="n-assumed">
+      <li>A fresh input token is billed at the input price, a cached one at the provider's cache-read price (the input price if it has none), an output token at the output price.</li>
+      <li>Daily traffic is extrapolated from the UTC day so far. Against OpenRouter's published daily totals for the top models this lands within about ±40%.</li>
+      <li>Models with no benchmark run get throughput from a scaling law fitted to the measured models. Its typical error is a factor of two, so read those rows as rough.</li>
+      <li>A model fits when its weights at the chosen precision leave the set share of GPU memory free.</li>
+      <li>A rental price is open to your order when its smallest size is no bigger than your GPU count, and block offers are sold whole. The typical price is the middle of each provider's best such price, leaving out hyperscalers and peer-to-peer marketplaces.</li>
+    </ul></div>
+    <div><h3>Not modelled</h3><ul>
+      <li>Winning traffic. OpenRouter routes by realized price, speed, error rate and uptime, and you must be accepted as a provider first. The share slider is your assumption.</li>
+      <li>Daily peaks. Demand is treated as flat, so a GPU shown as 100% full would in practice need headroom.</li>
+      <li>Engineering, egress, storage, idle time between contracts and price moves. Token prices on popular models have fallen fast.</li>
+      <li>Negotiated rental prices. Most capacity for a year or longer is sold by quote, so the published term prices are the visible edge of that market. Prepayment and take-or-pay terms are shown per quote and not costed.</li>
+      <li>Real cache-hit rates below the benchmark's. Lower hits bill more fresh tokens per request and cut capacity.</li>
+    </ul></div>
+  </div>
+  <h3 style="font-size:14px;margin-top:20px">Sources</h3>
+  <ul class="src">
+    <li>Prices, traffic, cache-hit rates and speeds. Source: OpenRouter (<a href="https://openrouter.ai/rankings" target="_blank" rel="noopener">openrouter.ai</a>), <span id="src-or">as of the snapshot above</span>. API: <a href="https://openrouter.ai/api/v1/models" target="_blank" rel="noopener">/api/v1/models</a> and each model's endpoints.</li>
+    <li>Throughput: <a href="https://inferencex.semianalysis.com/" target="_blank" rel="noopener">InferenceX</a> public API, <span id="src-ix">latest runs</span>.</li>
+    <li>Model sizes: Hugging Face model metadata and configs, OpenRouter model descriptions, and model names.</li>
+    <li>GPU rental prices, <span id="src-rent">collected 8 December 2026</span>: the <a href="https://savrn.com/ai-index/pricing/gpus/b300" target="_blank" rel="noopener">SAVRN AI index</a> price tables (© SAVRN, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; merged with other reads, normalised and filtered here), provider pricing pages and price APIs (linked on each row of the rental table), the <a href="https://console.impossiblecloud.com/api/gpu/offers" target="_blank" rel="noopener">Impossible Cloud offers feed</a>, and broker rates from <a href="https://gpurentals.ai/" target="_blank" rel="noopener">gpurentals.ai</a> and <a href="https://ferried.ai/lots" target="_blank" rel="noopener">ferried.ai</a>.</li>
+    <li>Phala's prices: its own catalog at <a href="https://phala.com/pricing" target="_blank" rel="noopener">phala.com/pricing</a>, captured 7 December 2026.</li>
+  </ul>
+</section>
+
+</main>
+
+<script>
+/* ENGINE:BEGIN  — pure calculation, no DOM. Mirrors scripts/ref_engine.py. */
+const Engine = (function () {
+  const BPP = {4: 0.55, 8: 1.05, 16: 2.05};                       // GB of weights per billion parameters
+  const UNITS = {hgx: [1, 2, 4, 8, 16], nvl: [1, 2, 4, 8, 16, 32, 64, 72]};
+  const PREF = {b300: ['b200', 'gb300', 'gb200', 'h200', 'h100'], gb300: ['gb200', 'b300', 'b200', 'h200', 'h100'],
+    b200: ['b300', 'gb200', 'gb300', 'h200', 'h100'], gb200: ['gb300', 'b200', 'b300', 'h200', 'h100'],
+    h200: ['h100', 'b200', 'b300', 'gb200', 'gb300'], h100: ['h200', 'b200', 'b300', 'gb200', 'gb300']};
+  const HGX_OF = {gb300: 'b300', gb200: 'b200'};
+  let D = null;
+
+  function init(models, bench, meta) {
+    const B = {};
+    for (const g of bench) { if (!B[g.k]) B[g.k] = {}; if (!B[g.k][g.c]) B[g.k][g.c] = {}; B[g.k][g.c][g.w] = g; }
+    const chips = {}; for (const c of meta.chips) chips[c.key] = c;
+    D = {models, B, meta, chips}; return D;
+  }
+  function weightsGb(m, prec) { if (!m.E) return null; const q = m.E * BPP[prec]; return m.nat ? Math.min(m.nat, q) : q; }
+  function memUnit(m, chip, prec, headroom) {
+    const gb = weightsGb(m, prec); if (gb == null) return null;
+    const c = D.chips[chip];
+    for (const u of UNITS[c.nvl ? 'nvl' : 'hgx']) if (gb <= (1 - headroom) * u * c.vram) return u;
+    return 9999;
+  }
+  // point = [interactivity, in tok/s/GPU, out tok/s/GPU, cache hit, GPUs per replica, precision, ttft, concurrency, engine]
+  function perUnitBest(pts, n, precmin, floor) {
+    const feas = pts.filter(p => p[4] <= n && p[5] >= precmin);
+    const ok = feas.filter(p => p[0] >= floor);
+    if (ok.length) {
+      const best = {};
+      for (const p of ok) if (!(p[4] in best) || p[2] > best[p[4]][2]) best[p[4]] = p;
+      return {ps: Object.keys(best).map(Number).sort((a, b) => a - b).map(u => best[u]), slow: false};
+    }
+    if (feas.length) {
+      let b = feas[0];
+      for (const p of feas) if (p[0] > b[0] || (p[0] === b[0] && p[2] > b[2])) b = p;
+      return {ps: [b], slow: true};
+    }
+    return {ps: [], slow: false};
+  }
+  const maxOut = ps => ps.reduce((a, p) => (p[2] > a[2] ? p : a), ps[0]);
+  function cand(p, over) {
+    return Object.assign({tin: p[1], tout: p[2], hit: p[3], unit: p[4], prec: p[5], iv: p[0], ttft: p[6], conc: p[7], fw: p[8]}, over || {});
+  }
+  function candidates(m, S) {
+    const chip = S.chip, n = S.n, c = D.chips[chip], est = D.meta.est;
+    const w = S.wl !== 'auto' ? S.wl : ((m.wHit || 0) >= 0.6 ? 'a' : 'c');
+    const floor = S.floor === 'mkt' ? Math.min(150, Math.max(20, m.spd || 35)) : Number(S.floor);
+    const native4 = !!(m.nat && m.E && m.nat <= m.E * 0.62);
+    const precmin = (S.prec === 8 && native4) ? 4 : S.prec;
+    const hopper = chip === 'h100' || chip === 'h200';
+    const out = {w, floor, cands: []};
+    const keys = m.bench || [];
+    const grp = (k, ch) => (D.B[k] && D.B[k][ch] && D.B[k][ch][w]) || null;
+    // 1. measured on this GPU
+    for (let i = 0; i < keys.length; i++) {
+      const g = grp(keys[i], chip); if (!g) continue;
+      const r = perUnitBest(g.pts, n, precmin, floor);
+      if (r.ps.length) { Object.assign(out, {src: (i === 0 && !m.proxy) ? 'measured' : 'sibling', key: keys[i], date: g.d, slow: r.slow, cands: r.ps.map(p => cand(p))}); return out; }
+    }
+    const pe = hopper ? 8 : precmin;
+    const mu = memUnit(m, chip, pe, S.headroom);
+    // 2. measured on this GPU, but only in single-node setups larger than n
+    for (const k of keys) {
+      const g = grp(k, chip); if (!g) continue;
+      const r = perUnitBest(g.pts.filter(p => p[4] <= 8), 8, precmin, floor);
+      if (!r.ps.length) continue;
+      const p = maxOut(r.ps), pu = memUnit(m, chip, p[5], S.headroom);
+      if (pu != null && pu <= n) { Object.assign(out, {src: 'scaled', key: k, date: g.d, slow: r.slow, note: 'per-GPU rate from a ' + p[4] + '-GPU run', cands: [cand(p, {unit: pu})]}); return out; }
+    }
+    if (mu == null) { out.why = 'size unknown'; return out; }
+    if (mu > n) { out.why = 'needs ' + (mu === 9999 ? 'more than 72' : mu) + ' GPUs'; out.need = mu; out.prec = pe; return out; }
+    const inter = est[w].inter;
+    const ceff = (c.nvl && n < 32) ? (HGX_OF[chip] || chip) : chip;
+    // 3. same model measured on another GPU
+    for (const k of keys) {
+      for (const ref of PREF[chip]) {
+        const g = grp(k, ref); if (!g || !(ref in inter) || !(ceff in inter)) continue;
+        const r = perUnitBest(g.pts, ref.startsWith('gb') ? 72 : 8, precmin, floor);
+        if (!r.ps.length) continue;
+        const p = maxOut(r.ps); let sc = inter[ceff] / inter[ref];
+        if (pe === 8 && p[5] === 4 && !hopper) sc *= D.meta.fp8Factor;
+        Object.assign(out, {src: 'scaled', key: k, date: g.d, slow: r.slow, note: 'scaled from ' + ref + ' run', ref, cands: [cand(p, {tin: p[1] * sc, tout: p[2] * sc, unit: mu, prec: pe})]});
+        return out;
+      }
+    }
+    // 4. scaling law
+    if (!m.active || !m.E || !(ceff in inter)) { out.why = 'no estimate'; return out; }
+    const e = est[w];
+    let tout = inter[ceff] * Math.pow(m.active, e.slope) * Math.pow(m.E, e.tslope);
+    if (pe === 8 && !hopper) tout *= D.meta.fp8Factor;
+    Object.assign(out, {src: 'est', slow: false, cands: [{tin: tout * e.ratio, tout, hit: e.hit, unit: mu, prec: pe, iv: null, ttft: null, conc: null, fw: null}]});
+    return out;
+  }
+  const cacheP = e => (e.c != null ? e.c : e.i);
+  function blended(e, mix) { return (mix[0] * e.i + mix[1] * cacheP(e) + mix[2] * e.o) / (mix[0] + mix[1] + mix[2]); }
+  function priceAt(m, level, mix) {
+    if (level.startsWith('p:')) {
+      // a provider's own price: its healthy standard-tier endpoint with the most traffic (a degraded endpoint still has a list price)
+      const slug = level.slice(2);
+      const es = m.eps.filter(e => e.p === slug);
+      if (!es.length) return null;
+      const bad = e => ((e.st || 0) !== 0 ? 1 : 0), nonstd = e => (e.tier !== 'std' ? 1 : 0);
+      const e = es.slice().sort((a, b) => (bad(a) - bad(b)) || (nonstd(a) - nonstd(b)) || ((b.tok || 0) - (a.tok || 0)) || (blended(a, mix) - blended(b, mix)))[0];
+      return {i: e.i, o: e.o, c: cacheP(e), src: e.tag};
+    }
+    if (level === 'mkt') {
+      const tw = m.eps.filter(e => (e.tok || 0) > 0 && !e.ext); const T = tw.reduce((a, e) => a + e.tok, 0);
+      if (T > 0) return {i: tw.reduce((a, e) => a + e.tok * e.i, 0) / T, o: tw.reduce((a, e) => a + e.tok * e.o, 0) / T, c: tw.reduce((a, e) => a + e.tok * cacheP(e), 0) / T, src: 'traffic-weighted'};
+      level = 'med';
+    }
+    const pool = m.eps.filter(e => (e.st || 0) === 0 && !e.ext);
+    if (!pool.length) return null;
+    let std = pool.filter(e => e.tier === 'std'); if (!std.length) std = pool;
+    const s = std.map((e, i) => [blended(e, mix), i, e]).sort((a, b) => (a[0] - b[0]) || (a[1] - b[1])).map(x => x[2]);
+    const e = level === 'min' ? s[0] : s[Math.floor((s.length - 1) / 2)];
+    return {i: e.i, o: e.o, c: cacheP(e), src: e.tag};
+  }
+  const providerTokens = (m, slug) => m.eps.reduce((a, e) => a + (e.p === slug ? (e.tok || 0) : 0), 0);
+  function evalModel(m, S) {
+    const t = candidates(m, S); const r = {id: m.id, name: m.name, t, vol: m.vol || 0};
+    if (!t.cands.length) { r.fits = false; r.why = t.why; return r; }
+    r.fits = true; const n = S.n, C = S.cost; let best = null, dem;
+    if (S.demand === 'match') dem = S.level.startsWith('p:') ? providerTokens(m, S.level.slice(2)) : 0;
+    else if (S.demand === 'share') dem = S.share * r.vol;
+    else dem = null;
+    for (const cnd of t.cands) {
+      const tin = cnd.tin * S.eff, tout = cnd.tout * S.eff, h = cnd.hit, unit = cnd.unit;
+      const mix = [tin * (1 - h), tin * h, tout], pr = priceAt(m, S.level, mix);
+      const cap = (tin + tout) * 86400, kmax = Math.floor(n / unit);
+      const o = {c: cnd, unit, tin, tout, hit: h, capTok: cap, price: pr, kmax};
+      if (!pr) { o.priced = false; o.margin = -1e18; o.gpus = unit; }
+      else {
+        const rcap = 3.6e-3 * (mix[0] * pr.i + mix[1] * pr.c + mix[2] * pr.o), RU = unit * rcap * 24, CU = unit * C * 24, per = unit * cap;
+        let k, rev, served;
+        if (dem == null) { const u = S.demand === 'full' ? 1 : S.util; k = kmax; rev = k * RU * u; served = k * per * u; }
+        else {
+          k = 1; rev = Math.min(dem, per) / per * RU; let bm = rev - CU;
+          for (let kk = 2; kk <= kmax; kk++) { const rv = Math.min(dem, kk * per) / per * RU; if (rv - kk * CU > bm + 1e-9) { bm = rv - kk * CU; k = kk; rev = rv; } }
+          served = Math.min(dem, k * per);
+        }
+        Object.assign(o, {priced: true, rcap, k, gpus: k * unit, rev, margin: rev - k * CU, served, fill: served / (k * per)});
+      }
+      if (best == null || o.margin > best.margin + 1e-9 || (Math.abs(o.margin - best.margin) <= 1e-9 && o.gpus < best.gpus)) best = o;
+    }
+    Object.assign(r, best); r.demandTok = dem;
+    if (r.priced) {
+      r.earnHr = r.rev / (r.gpus * 24);
+      r.gpusWorth = dem != null ? dem / r.capTok : null;
+      r.thin = r.vol < r.unit * r.capTok;
+    }
+    return r;
+  }
+  // The set of replicas that earns the most from N GPUs (0/1 knapsack; the GPUs count as already paid for).
+  function portfolio(rows, S) {
+    const n = S.n, cpd = S.cost * 24; let slots = [];
+    for (const r of rows) {
+      if (!(r.fits && r.priced) || r.kmax < 1) continue;
+      const per = r.unit * r.capTok, full = r.unit * r.rcap * 24;
+      if (r.demandTok == null) { const u = S.demand === 'full' ? 1 : S.util; for (let k = 0; k < r.kmax; k++) slots.push({r, gpus: r.unit, fill: u, rev: full * u, k}); }
+      else { let left = r.demandTok, k = 0; while (left > 1e-6 && k < r.kmax) { const f = Math.min(1, left / per); slots.push({r, gpus: r.unit, fill: f, rev: full * f, k}); left -= per; k++; } }
+    }
+    slots.sort((a, b) => (b.rev / b.gpus - a.rev / a.gpus) || (a.r.id < b.r.id ? -1 : a.r.id > b.r.id ? 1 : 0) || (a.k - b.k));
+    slots = slots.filter(s => s.rev > 0 && s.gpus <= n);
+    const keep = []; let g = 0;
+    for (const s of slots) { if (g >= 4 * n && keep.length >= 60) break; keep.push(s); g += s.gpus; }
+    const dp = new Float64Array(n + 1), taken = [];
+    for (const s of keep) {
+      const w = s.gpus, v = s.rev, row = new Uint8Array(n + 1);
+      for (let j = n; j >= w; j--) { const c = dp[j - w] + v; if (c > dp[j] + 1e-9) { dp[j] = c; row[j] = 1; } }
+      taken.push(row);
+    }
+    const chosen = []; let j = n;
+    for (let i = keep.length - 1; i >= 0; i--) if (taken[i][j]) { chosen.push(keep[i]); j -= keep[i].gpus; }
+    chosen.reverse();
+    const take = new Map();
+    for (const s of chosen) {
+      if (!take.has(s.r.id)) take.set(s.r.id, {id: s.r.id, name: s.r.name, gpus: 0, rev: 0, filled: 0, payRev: 0, payGpus: 0});
+      const a = take.get(s.r.id);
+      a.gpus += s.gpus; a.rev += s.rev; a.filled += s.fill * s.gpus;
+      if (s.rev > s.gpus * cpd) { a.payRev += s.rev; a.payGpus += s.gpus; }
+    }
+    const lines = [...take.values()].sort((a, b) => (b.rev / b.gpus - a.rev / a.gpus) || (a.id < b.id ? -1 : 1));
+    const rev = lines.reduce((a, l) => a + l.rev, 0), used = lines.reduce((a, l) => a + l.gpus, 0);
+    const payRev = lines.reduce((a, l) => a + l.payRev, 0), payGpus = lines.reduce((a, l) => a + l.payGpus, 0);
+    return {lines, rev, used, cost: n * cpd, margin: rev - n * cpd, payRev, payGpus, payMargin: payRev - payGpus * cpd};
+  }
+  // Output tokens as a share of all tokens, inferred from the model's market cache-hit rate.
+  const outShare = h => 1 / (1 + 8 + 130 * Math.pow(h || 0, 3));
+  function providers(S) {
+    const S2 = Object.assign({}, S, {n: 72, demand: 'full'}); const agg = new Map();
+    for (const m of D.models) {
+      const fo = outShare(m.wHit), h = m.wHit || 0;
+      const mk = (m.wIn != null && m.wOut != null) ? (1 - fo) * m.wIn + fo * m.wOut : null;
+      const lst = e => (1 - fo) * ((1 - h) * e.i + h * cacheP(e)) + fo * e.o;
+      const tw = m.eps.filter(e => (e.tok || 0) > 0 && !e.ext), T = tw.reduce((a, e) => a + e.tok, 0);
+      const mlist = T > 0 ? tw.reduce((a, e) => a + e.tok * lst(e), 0) / T : null;
+      const cnds = candidates(m, S2).cands;
+      const cap = cnds.length ? Math.max(...cnds.map(c => (c.tin + c.tout) * 86400 * S.eff)) : null;
+      for (const e of m.eps) {
+        if (!agg.has(e.p)) agg.set(e.p, {slug: e.p, name: e.n, models: 0, tok: 0, rev: 0, mktRev: 0, gpus: 0, covRev: 0, lsum: 0, ln: 0, spdw: 0, spdn: 0, seen: new Set()});
+        const a = agg.get(e.p);
+        if (!a.seen.has(m.id)) { a.seen.add(m.id); a.models++; }
+        if (mlist && e.tier === 'std' && (e.st || 0) === 0) { a.lsum += Math.log(lst(e) / mlist); a.ln++; }
+        const tk = e.tok || 0; if (tk <= 0) continue;
+        const ei = e.ei != null ? e.ei : (1 - h) * e.i + h * cacheP(e), eo = e.eo != null ? e.eo : e.o;
+        const rev = tk * ((1 - fo) * ei + fo * eo) / 1e6;
+        a.tok += tk; a.rev += rev; if (mk != null) a.mktRev += tk * mk / 1e6;
+        if (cap) { a.gpus += tk / cap; a.covRev += rev; }
+        if (e.spd && m.spd) { a.spdw += tk * e.spd / m.spd; a.spdn += tk; }
+      }
+    }
+    const out = [];
+    for (const a of agg.values()) {
+      delete a.seen;
+      a.listIdx = a.ln ? Math.exp(a.lsum / a.ln) : null;
+      a.priceIdx = a.mktRev > 0 ? a.rev / a.mktRev : null;
+      a.speedIdx = a.spdn ? a.spdw / a.spdn : null;
+      a.perGpuHr = a.gpus > 0 ? a.covRev / (a.gpus * 24) : null;
+      out.push(a);
+    }
+    out.sort((a, b) => (b.rev - a.rev) || (b.models - a.models));
+    return out;
+  }
+  return {init, weightsGb, memUnit, candidates, priceAt, evalModel, portfolio, providers, outShare, cacheP};
+})();
+/* ENGINE:END */
+</script>
+
+<script>
+(async function () {
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const NAMED = ['fireworks', 'together', 'near-ai', 'phala'];
+  const PREC = {4: 'FP4', 8: 'FP8', 16: 'BF16'};
+  const SRC = {measured: ['Measured', 'm'], sibling: ['Sibling run', ''], scaled: ['Scaled', ''], est: ['Estimate', '']};
+  const DEF = {chip: 'b300', n: 8, cost: 9.95, term: 'od', want: 'od', months: 0, costLabel: '', level: 'mkt', demand: 'share', share: 0.03, util: 0.6, wl: 'auto', floor: 'mkt', prec: 4, eff: 1, headroom: 0.25, view: 'worth', sort: 'margin', q: ''};
+  const KEY = 'gpu-token-revenue-v1';
+  let S = Object.assign({}, DEF), saved = null;
+  try { const sv = JSON.parse(localStorage.getItem(KEY) || 'null'); if (sv && typeof sv === 'object') { saved = sv; for (const k in DEF) if (typeof sv[k] === typeof DEF[k]) S[k] = sv[k]; if (typeof sv.floor === 'number' && [35, 50, 100].includes(sv.floor)) S.floor = sv.floor; } } catch (e) { /* storage unavailable: defaults are fine */ }
+  S.q = '';
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } };
+
+  // ---------- formatting
+  const neg = x => (x < 0 ? '−' : '');
+  const grp = x => Math.round(x).toLocaleString('en-US');
+  function money(x) { if (x == null || !isFinite(x)) return '–'; const a = Math.abs(x); if (a >= 1e9) return neg(x) + '$' + (a / 1e9).toFixed(2) + 'B'; if (a >= 1e6) return neg(x) + '$' + (a / 1e6).toFixed(2) + 'M'; if (a >= 100) return neg(x) + '$' + grp(a); if (a >= 10) return neg(x) + '$' + a.toFixed(1); return neg(x) + '$' + a.toFixed(2); }
+  function perHr(x) { if (x == null || !isFinite(x)) return '–'; const a = Math.abs(x); return neg(x) + '$' + (a >= 100 ? grp(a) : a.toFixed(2)); }
+  function price(x) { if (x == null) return '–'; if (x === 0) return '$0'; if (x < 0.01) return '$' + parseFloat(x.toFixed(4)); if (x < 1) return '$' + parseFloat(x.toFixed(3)); return '$' + x.toFixed(2); }
+  function tok(x) { if (x == null || !isFinite(x)) return '–'; const a = Math.abs(x); if (a >= 1e12) return (x / 1e12).toFixed(a >= 1e13 ? 1 : 2) + 'T'; if (a >= 1e9) return (x / 1e9).toFixed(a >= 1e11 ? 0 : 1) + 'B'; if (a >= 1e6) return (x / 1e6).toFixed(a >= 1e8 ? 0 : 1) + 'M'; if (a >= 1e3) return (x / 1e3).toFixed(0) + 'k'; return x.toFixed(0); }
+  function rate(x) { if (x == null || !isFinite(x)) return '–'; if (x >= 1e6) return (x / 1e6).toFixed(2) + 'M'; if (x >= 1e5) return (x / 1e3).toFixed(0) + 'k'; if (x >= 1e4) return (x / 1e3).toFixed(1) + 'k'; return grp(x); }
+  function pct(x) { if (x == null || !isFinite(x)) return '–'; const v = x * 100; return (v >= 10 ? v.toFixed(0) : v >= 1 ? String(parseFloat(v.toFixed(1))) : v >= 0.1 ? v.toFixed(2) : v > 0 ? '<0.1' : '0') + '%'; }
+  const times = x => (x == null || !isFinite(x) ? '–' : (x >= 10 ? x.toFixed(0) : x.toFixed(2)) + '×');
+  const gb = x => (x == null ? '–' : grp(x) + ' GB');
+  const when = iso => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC'}) + ' UTC'; };
+
+  // ---------- load
+  let D, Q = null;
+  try {
+    const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' returned ' + r.status); return r.json(); });
+    const [models, bench, meta, quotes] = await Promise.all([get('data/models.json'), get('data/bench.json'), get('data/meta.json'), get('data/quotes.json').catch(() => null)]);
+    D = Engine.init(models, bench, meta);
+    Q = quotes && Array.isArray(quotes.rows) && Array.isArray(quotes.terms) ? quotes : null;
+  } catch (e) {
+    $('#fresh').textContent = 'The data files did not load (' + (e && e.message ? e.message : 'network error') + '). Reload the page.';
+    return;
+  }
+  const M = D.meta, byId = new Map(D.models.map(m => [m.id, m]));
+  if (!D.chips[S.chip]) S.chip = DEF.chip;
+  const open = new Set(); let provAll = false;
+
+  // ---------- rental quotes: published prices by contract length, sized to the order
+  const TERM = {}, QB = {}, ORDER = ['spot', 'od', 'mo', '1y', '2y', '3y', '5y', 'res'], HEAD = ['od', '1y', '3y'];
+  if (Q) { for (const t of Q.terms) TERM[t.k] = t; Q.rows.forEach((r, i) => { r.i = i; (QB[r.c] = QB[r.c] || []).push(r); }); }
+  const usd2 = x => '$' + x.toFixed(2);
+  const gpus = n => grp(n) + ' GPU' + (n === 1 ? '' : 's');
+  const tname = k => (TERM[k] ? TERM[k].l : k);
+  const tshort = k => (k === 'mo' ? 'Months' : k === '5y' ? '4–5 years' : tname(k));
+  const ADJ = {spot: 'spot', od: 'on-demand', mo: 'short-term', '1y': '1-year', '2y': '2-year', '3y': '3-year', '5y': '4-to-5-year', res: 'reserved'};
+  const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  const median = v => { const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+  // Lowest, typical and highest published price open to an order of n GPUs. Typical is the middle of each provider's best
+  // price, leaving out hyperscalers and peer-to-peer marketplaces unless nothing else is published. Mirrors stats() in build_quotes.py.
+  function qstats(chip, term, n) {
+    const all = (QB[chip] || []).filter(r => r.t === term && r.use), fit = all.filter(r => r.min <= n);
+    const big = all.filter(r => r.min > n).sort((a, b) => a.u - b.u)[0] || null;
+    if (!fit.length) return {n: 0, all: all.length, bigger: big};
+    const best = new Map(), add = r => best.set(r.p, Math.min(best.has(r.p) ? best.get(r.p) : Infinity, r.u));
+    for (const r of fit) if (term === 'spot' || r.k === 'neo' || r.k === 'brk') add(r);
+    const other = !best.size; if (other) fit.forEach(add);
+    const v = [...best.values()].sort((a, b) => a - b), lo = Math.min(...fit.map(r => r.u));
+    return {n: fit.length, all: all.length, np: v.length, lo, hi: Math.max(...fit.map(r => r.u2 || r.u)), typ: Math.round(median(v) * 100) / 100, other, bigger: big && big.u < lo ? big : null};
+  }
+  const OLD_PRICE = {b300: 9.5, gb300: 15.9, b200: 8.1, gb200: 10.5, h200: 5, h100: 4.2};  // defaults before the quotes were collected
+  if (!Q) S.term = 'custom';
+  else if (!saved || typeof saved.term !== 'string') S.term = (!saved || Math.abs(S.cost - (OLD_PRICE[S.chip] || -1)) < 0.006) ? 'od' : 'custom';
+  if (S.term !== 'custom' && !TERM[S.term]) S.term = Q ? 'od' : 'custom';
+  if (!TERM[S.want]) S.want = 'od';
+  if (Q && (!saved || typeof saved.want !== 'string') && S.term !== 'custom') S.want = S.term;
+  // The contract length you picked sticks. Where nothing is published for it at this order size, the price falls back to on demand.
+  function syncCost() {
+    if (!Q || S.term === 'custom') return;
+    let st = qstats(S.chip, S.want, S.n);
+    S.term = st.n ? S.want : 'od';
+    if (!st.n) st = qstats(S.chip, 'od', S.n);
+    if (st.n) { S.cost = st.typ; S.months = TERM[S.term].m; S.costLabel = ''; }
+  }
+
+  // share statistics for the helper text
+  const shares = [];
+  for (const m of D.models) {
+    const by = {}; let T = 0;
+    for (const e of m.eps) if ((e.tok || 0) > 0 && !e.ext) { by[e.p] = (by[e.p] || 0) + e.tok; T += e.tok; }
+    const v = Object.values(by); if (v.length >= 5) for (const x of v) shares.push(x / T);
+  }
+  shares.sort((a, b) => a - b);
+  const q = p => (shares.length ? shares[Math.min(shares.length - 1, Math.floor(p * shares.length))] : null);
+  const provBase = Engine.providers(Object.assign({}, DEF));
+  const provName = slug => { const p = provBase.find(x => x.slug === slug); return p ? p.name : slug; };
+
+  // ---------- static controls
+  const longDay = iso => { const d = new Date(iso + 'T00:00:00Z'); return isNaN(d) ? iso : d.toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'}); };
+  $('#fresh').textContent = 'Token prices ' + when(M.pricesAt) + ' · traffic for the UTC day up to ' + when(M.trafficAt).slice(-9) + ' · benchmarks to ' + M.benchLatest + ' · ' + M.counts.models + ' models, ' + M.counts.endpoints + ' provider endpoints' + (Q ? ' · ' + Q.counts.priced + ' GPU rental prices collected ' + longDay(Q.asof) : '') + '. This is a snapshot, not a live feed.';
+  if (Q) $('#src-rent').textContent = 'collected ' + longDay(Q.asof);
+  $('#src-or').textContent = 'as of ' + when(M.trafficAt); $('#src-ix').textContent = 'runs from ' + M.benchOldest + ' to ' + M.benchLatest;
+  $('#chips').innerHTML = M.chips.map(c => '<button type="button" data-chip="' + esc(c.key) + '">' + esc(c.name) + '</button>').join('');
+  const lv = $('#level');
+  const opt = (v, t) => '<option value="' + esc(v) + '">' + esc(t) + '</option>';
+  const others = provBase.filter(p => !NAMED.includes(p.slug) && p.rev > 0).slice(0, 22);
+  lv.innerHTML = '<optgroup label="Market levels">' + opt('mkt', 'Market average, weighted by traffic') + opt('med', 'Median provider') + opt('min', 'Cheapest active provider') + '</optgroup>' +
+    '<optgroup label="Providers you named">' + NAMED.filter(s => provBase.some(p => p.slug === s)).map(s => opt('p:' + s, provName(s))).join('') + '</optgroup>' +
+    '<optgroup label="Other providers, by OpenRouter revenue">' + others.map(p => opt('p:' + p.slug, p.name)).join('') + '</optgroup>';
+  if (![...lv.options].some(o => o.value === S.level)) S.level = 'mkt';
+  $('#demand').innerHTML = [['share', 'Win a share of traffic'], ['match', "Match that provider's traffic"], ['util', 'Fixed utilization'], ['full', 'Sold out']].map(d => '<button type="button" data-demand="' + d[0] + '">' + d[1] + '</button>').join('');
+  $('#view').innerHTML = [['worth', 'Worth serving'], ['fit', 'All that fit'], ['nofit', "Don't fit"]].map(d => '<button type="button" data-view="' + d[0] + '">' + d[1] + ' <span class="num" data-count="' + d[0] + '"></span></button>').join('');
+
+  // ---------- compute + render
+  function compute() {
+    const rows = D.models.map(m => Engine.evalModel(m, S));
+    const fit = rows.filter(r => r.fits), priced = fit.filter(r => r.priced), worth = priced.filter(r => !r.thin && !byId.get(r.id).nohf);
+    return {rows, fit, priced, worth, nofit: rows.filter(r => !r.fits), mix: Engine.portfolio(worth, S)};
+  }
+  const srcBadge = r => { const s = SRC[r.t.src] || ['', '']; return '<span class="badge ' + s[1] + '">' + s[0] + '</span>'; };
+  const meter = f => '<span class="meter" aria-hidden="true"><i style="width:' + Math.max(0, Math.min(100, f * 100)).toFixed(1) + '%"></i></span>';
+  const signed = (x, txt) => '<span class="' + (x >= 0 ? 'pos' : 'neg') + '">' + txt + '</span>';
+  const poss = n => n + (/s$/i.test(n) ? "'" : "'s");
+  const levelLabel = () => S.level === 'mkt' ? 'market-average prices' : S.level === 'med' ? "the median provider's prices" : S.level === 'min' ? "the cheapest active provider's prices" : poss(provName(S.level.slice(2))) + ' prices';
+
+  function renderControls() {
+    const c = D.chips[S.chip];
+    document.querySelectorAll('#chips button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.chip === S.chip)));
+    const odAll = Q ? qstats(S.chip, 'od', 1e9) : null;
+    $('#chip-note').textContent = c.long + ', ' + c.vram + ' GB per GPU.' + (odAll && odAll.n ? (odAll.lo < odAll.hi ? ' Published on-demand prices run ' + usd2(odAll.lo) + ' to ' + usd2(odAll.hi) + ' a GPU-hour across ' + odAll.n + ' offers.' : ' One published on-demand price: ' + usd2(odAll.lo) + ' a GPU-hour.') : '');
+    $('#counts').innerHTML = c.counts.map(k => '<button type="button" data-n="' + k + '" aria-pressed="' + (k === S.n) + '">' + k + '</button>').join('');
+    if (document.activeElement !== $('#n')) $('#n').value = S.n;
+    $('#vram').textContent = grp(S.n * c.vram) + ' GB of GPU memory';
+    if (document.activeElement !== $('#cost')) $('#cost').value = S.cost.toFixed(2);
+    $('#cost-r').value = S.cost;
+    if (Q) {
+      let h = '';
+      for (const k of ORDER) {
+        if (k === 'res') continue;
+        const st = qstats(S.chip, k, S.n); if (!st.all && !HEAD.includes(k)) continue;
+        const tip = st.n ? plural(st.n, 'published price') + ' from ' + plural(st.np, 'provider') + ' open to an order of ' + gpus(S.n) + ': ' + usd2(st.lo) + ' to ' + usd2(st.hi)
+          : st.bigger ? 'No published price for ' + gpus(S.n) + '. From ' + gpus(st.bigger.min) + ': ' + usd2(st.bigger.u) + ' at ' + st.bigger.p : 'No published price found';
+        h += '<button type="button" data-term="' + k + '" aria-pressed="' + (S.term === k) + '"' + (st.n ? '' : ' disabled') + ' title="' + esc(tip) + '">' + tshort(k) + ' <b>' + (st.n ? usd2(st.typ) : '–') + '</b></button>';
+      }
+      $('#terms').innerHTML = h;
+      const cur = S.term !== 'custom' ? qstats(S.chip, S.term, S.n) : null, od = qstats(S.chip, 'od', S.n), nq = (QB[S.chip] || []).filter(r => r.u != null).length;
+      const fell = S.term !== 'custom' && S.want !== S.term ? qstats(S.chip, S.want, S.n) : null;
+      $('#terms-note').innerHTML = (fell ? 'No published ' + ADJ[S.want] + ' price for an order of ' + gpus(S.n) + (fell.bigger ? ' (from ' + gpus(fell.bigger.min) + ': ' + usd2(fell.bigger.u) + ')' : '') + ', so this is the on-demand price. ' : '') +
+        (cur && cur.n
+        ? (cur.np === 1 ? 'The one published ' + ADJ[S.term] + ' price open to an order of ' + gpus(S.n) : 'Typical published ' + ADJ[S.term] + ' price for an order of ' + gpus(S.n) + ': the middle of ' + cur.np + ' providers' + (cur.other ? ', all hyperscalers' : '') + (cur.lo < cur.hi ? '. Published prices run ' + usd2(cur.lo) + ' to ' + usd2(cur.hi) : '')) + '. '
+        : (S.costLabel ? 'Using ' + esc(S.costLabel) + '. ' : 'Your own price. ') + (od.n ? 'Typical on demand for this order is ' + usd2(od.typ) + '. ' : '')) +
+        '<a href="#rent">All ' + nq + ' prices and sources</a>';
+    } else { $('#terms').innerHTML = ''; $('#terms-note').textContent = ''; }
+    const hr = S.n * S.cost; $('#bill').textContent = money(hr) + '/h · ' + money(hr * 24) + '/day · ' + money(hr * 730) + '/month' + (S.months >= 12 ? ' · ' + money(hr * 730 * S.months) + ' over ' + plural(S.months / 12, 'year') : '');
+    lv.value = S.level;
+    const isP = S.level.startsWith('p:'), slug = isP ? S.level.slice(2) : null, pb = isP ? provBase.find(p => p.slug === slug) : null;
+    $('#level-note').textContent = S.level === 'mkt' ? "Each model's list prices averaged across providers by the tokens each one served today." :
+      S.level === 'med' ? 'The middle provider by blended price among active standard-tier endpoints.' :
+      S.level === 'min' ? 'The lowest blended price among active standard-tier endpoints. Flex and spot tiers are left out.' :
+      slug === 'phala' ? "Phala's own price list. It shows no traffic on OpenRouter's public endpoints today, so there is no traffic to match. Models it does not list drop out." :
+      provName(slug) + ' lists ' + (pb ? pb.models : 0) + ' of these models. The rest drop out of the ranking.';
+    const canMatch = isP && pb && pb.tok > 0;
+    if (S.demand === 'match' && !canMatch) S.demand = 'share';
+    document.querySelectorAll('#demand button').forEach(b => { const d = b.dataset.demand; b.setAttribute('aria-pressed', String(d === S.demand)); if (d === 'match') { b.disabled = !canMatch; b.textContent = canMatch ? 'Match ' + poss(provName(slug)) + ' traffic' : "Match a provider's traffic"; } });
+    const r = $('#demand-r'), o = $('#demand-o'), note = $('#demand-note');
+    if (S.demand === 'share') { r.hidden = false; o.hidden = false; r.min = 0.5; r.max = 30; r.step = 0.5; r.value = S.share * 100; o.textContent = pct(S.share) + " of each model's OpenRouter tokens"; note.textContent = 'You serve this share of every model you run. For scale: on models with five or more providers the median provider holds ' + pct(q(0.5)) + ' of the tokens and the top quarter hold ' + pct(q(0.75)) + ' or more.'; }
+    else if (S.demand === 'util') { r.hidden = false; o.hidden = false; r.min = 5; r.max = 100; r.step = 5; r.value = S.util * 100; o.textContent = pct(S.util) + ' of capacity sold'; note.textContent = 'Every GPU sells this share of its benchmark capacity, wherever the demand comes from. Rows flag when that is more than the model\'s whole OpenRouter traffic.'; }
+    else if (S.demand === 'match') { r.hidden = true; o.hidden = true; note.textContent = 'Demand for each model is the token volume ' + provName(slug) + ' actually served on it today, at its prices: what you would earn standing in its place.'; }
+    else { r.hidden = true; o.hidden = true; note.textContent = 'Every GPU busy around the clock. This is the ceiling, and for most models it is far more than OpenRouter routes in a day.'; }
+    $('#wl').value = S.wl; $('#floor').value = String(S.floor); $('#prec').value = String(S.prec);
+    $('#eff').value = S.eff * 100; $('#eff-o').textContent = pct(S.eff);
+    $('#headroom').value = S.headroom * 100; $('#headroom-o').textContent = pct(S.headroom);
+    $('#prov-gpu-h').textContent = c.name + ' GPUs needed';
+  }
+
+  function demandPhrase() {
+    if (S.demand === 'share') return 'With ' + pct(S.share) + " of each model's OpenRouter traffic at " + levelLabel();
+    if (S.demand === 'match') return 'Standing in for ' + provName(S.level.slice(2)) + ', with its traffic and prices';
+    if (S.demand === 'util') return 'With GPUs ' + pct(S.util) + ' full at ' + levelLabel();
+    return 'With every GPU sold out at ' + levelLabel();
+  }
+  function renderAnswer(R) {
+    const c = D.chips[S.chip], bill = S.n * S.cost * 24, mix = R.mix;
+    const best = R.worth.slice().sort((a, b) => b.margin - a.margin)[0];
+    $('#k-bill').textContent = money(bill);
+    $('#k-bill-s').textContent = S.n + ' × ' + c.name + ' at ' + perHr(S.cost) + ' per GPU-hour' + (S.term !== 'custom' && TERM[S.term] ? ', the typical ' + ADJ[S.term] + ' price' : S.costLabel ? ', ' + S.costLabel : '');
+    renderContracts(R);
+    if (!best) {
+      $('#k-margin').innerHTML = signed(-bill, money(-bill)); $('#k-margin-s').textContent = 'nothing to serve at these settings';
+      $('#k-best').textContent = 'None'; $('#k-best-s').textContent = R.fit.length ? 'no model with a price at this level has enough traffic' : 'no model fits ' + S.n + ' × ' + c.name;
+      $('#k-pay').textContent = '0 of ' + S.n; $('#k-pay-s').innerHTML = '&nbsp;';
+      $('#reading').textContent = R.fit.length ? 'No model that fits has both a price at this level and enough OpenRouter traffic to fill one replica. Try another price level or the "All that fit" list below.' : 'Nothing fits in ' + grp(S.n * c.vram) + ' GB at this precision. Add GPUs or allow FP4.';
+      $('#mix tbody').innerHTML = '<tr><td colspan="6" class="idle">Nothing to place.</td></tr>'; $('#mix tfoot').innerHTML = '';
+      return;
+    }
+    $('#k-margin').innerHTML = signed(mix.margin, money(mix.margin));
+    $('#k-margin-s').textContent = money(mix.rev) + ' revenue − ' + money(bill) + ' for the GPUs';
+    $('#k-best').textContent = best.name;
+    $('#k-best-s').textContent = money(best.rev) + ' a day on ' + best.gpus + ' of ' + S.n + ' GPU' + (S.n > 1 ? 's' : '') + ', ' + pct(best.fill) + ' full';
+    $('#k-pay').textContent = mix.payGpus + ' of ' + S.n;
+    $('#k-pay-s').textContent = mix.payGpus < S.n ? (mix.payGpus ? 'renting only those would leave ' + money(mix.payMargin) + ' a day' : 'no replica covers its GPU cost') : 'every GPU covers its cost';
+    let t = demandPhrase() + ', ' + S.n + ' × ' + c.name + ' would take in about ' + money(mix.rev) + ' a day against a GPU bill of ' + money(bill) + '. ';
+    t += 'The best single model is ' + best.name + ': ' + money(best.rev) + ' a day on ' + best.gpus + ' GPU' + (best.gpus > 1 ? 's' : '') + (best.fill > 0.995 ? ', limited by what those GPUs can serve. ' : ', limited by demand at ' + pct(best.fill) + ' full. ');
+    if (mix.lines.length > 1) t += 'Spreading the GPUs over ' + mix.lines.length + ' models is what fills them. ';
+    if (mix.payGpus === 0) t += 'At this demand and price nothing earns back ' + perHr(S.cost) + ' a GPU-hour.';
+    else if (mix.payGpus < S.n) t += (S.n - mix.payGpus) + ' of the ' + S.n + ' GPUs earn less than ' + perHr(S.cost) + ' an hour at this demand, so a smaller order would do better.';
+    $('#reading').textContent = t;
+    let h = '';
+    for (const l of mix.lines) {
+      const per = l.rev / l.gpus / 24, ok = per > S.cost;
+      h += '<tr><td class="nm">' + esc(l.name) + '</td><td class="num">' + l.gpus + '</td><td class="num">' + meter(l.filled / l.gpus) + pct(l.filled / l.gpus) + '</td><td class="num">' + money(l.rev) + '</td><td class="num">' + perHr(per) + '</td><td>' +
+        (ok ? '<span class="badge g">▲ pays</span>' : '<span class="badge b">▼ below cost</span>') + '</td></tr>';
+    }
+    if (mix.used < S.n) h += '<tr><td class="idle">Idle</td><td class="num idle">' + (S.n - mix.used) + '</td><td colspan="4" class="idle" style="text-align:left">no remaining model has demand that fits these GPUs</td></tr>';
+    $('#mix tbody').innerHTML = h;
+    $('#mix tfoot').innerHTML = '<tr><td>All ' + S.n + ' GPUs</td><td class="num">' + mix.used + '</td><td></td><td class="num">' + money(mix.rev) + '</td><td class="num">' + perHr(mix.rev / (S.n * 24)) + '</td><td class="num">' + signed(mix.margin, money(mix.margin)) + ' a day</td></tr>';
+  }
+
+  // The same setup priced at each contract length. Cached on everything except the GPU price, which each row sets itself.
+  const ctCache = new Map(), HRS = {'1y': 8760, '2y': 17520, '3y': 26280, '5y': 43800};
+  function contractRows() {
+    const key = JSON.stringify([S.chip, S.n, S.level, S.demand, S.share, S.util, S.wl, S.floor, S.prec, S.eff, S.headroom]);
+    let rows = ctCache.get(key);
+    if (!rows) {
+      rows = [];
+      for (const k of ORDER) {
+        if (k === 'res') continue;
+        const st = qstats(S.chip, k, S.n); if (!st.all && !HEAD.includes(k)) continue;
+        let mix = null;
+        if (st.n) {
+          const S2 = Object.assign({}, S, {cost: st.typ}), rr = D.models.map(m => Engine.evalModel(m, S2));
+          mix = Engine.portfolio(rr.filter(r => r.fits && r.priced && !r.thin && !byId.get(r.id).nohf), S2);
+        }
+        rows.push({k, st, mix});
+      }
+      if (ctCache.size > 60) ctCache.clear();
+      ctCache.set(key, rows);
+    }
+    return rows;
+  }
+  function renderContracts(R) {
+    const wrap = $('#ct-wrap'); if (!Q) { wrap.hidden = true; return; }
+    const c = D.chips[S.chip], onreq = [...new Set((QB[S.chip] || []).filter(r => r.t === 'q').map(r => r.p))];
+    const cells = (price, mix, k, sub) => {
+      const bill = S.n * price * 24, rev = mix ? mix.rev : 0, margin = rev - bill, cush = rev > 0 ? 1 - bill / rev : null;
+      return '<td class="num">' + usd2(price) + '<span class="sub">' + sub + '</span></td><td class="num">' + money(bill) + '</td><td class="num">' + signed(margin, money(margin)) + '</td>' +
+        '<td class="num">' + (HRS[k] ? money(S.n * price * HRS[k]) + '<span class="sub">' + (k === '5y' ? 'if 5 years' : 'over ' + tname(k).toLowerCase()) + '</span>' : k === 'mo' ? money(S.n * price * 730) + '<span class="sub">per month held</span>' : '<span class="idle">nothing</span>') + '</td>' +
+        '<td class="num">' + (cush == null ? '–' : cush >= 0 ? pct(cush) : '<span class="neg">short by ' + pct(-cush) + '</span>') + '</td>';
+    };
+    let h = '';
+    const estOf = k => { const e = (QB[S.chip] || []).find(r => r.t === k && (r.f || []).includes('est') && r.min <= S.n); return e ? usd2(e.u) + (e.u2 ? ' to ' + usd2(e.u2) : '') + ' at ' + esc(e.p) : ''; };
+    for (const {k, st, mix} of contractRows()) {
+      const used = S.term === k, est = estOf(k);
+      if (!st.n) {
+        h += '<tr><td class="nm">' + tname(k) + '</td><td colspan="6" class="idle" style="text-align:left;white-space:normal">' +
+          (st.bigger ? 'No published price for an order of ' + gpus(S.n) + '. From ' + gpus(st.bigger.min) + ': ' + usd2(st.bigger.u) + ' at ' + esc(st.bigger.p) + '.'
+            : 'No published price found' + (onreq.length ? '; ' + plural(onreq.length, 'provider') + ' sell' + (onreq.length === 1 ? 's' : '') + ' ' + esc(c.name) + ' on request.' : '.')) +
+          (est ? ' A provider estimate, not an offer: ' + est + '.' : '') + '</td></tr>';
+        continue;
+      }
+      h += '<tr' + (used ? ' class="on"' : '') + '><td class="nm">' + tname(k) + '<span class="sub">' + plural(st.n, 'price') + ', ' + plural(st.np, 'provider') + (st.other ? ', hyperscalers only' : '') + '</span></td>' +
+        cells(st.typ, mix, k, (st.lo < st.hi ? usd2(st.lo) + ' to ' + usd2(st.hi) : 'one price') + (est ? ' · estimate ' + est : '')) +
+        '<td>' + (used ? '<span class="badge m">in use</span>' : '<button type="button" class="mini" data-term="' + k + '">Use</button>') + '</td></tr>';
+    }
+    if (S.term === 'custom') {
+      const k = S.months >= 43 ? '5y' : S.months >= 31 ? '3y' : S.months >= 18 ? '2y' : S.months >= 10 ? '1y' : '';
+      h += '<tr class="on"><td class="nm">Your price<span class="sub">' + esc(S.costLabel || 'typed or set with the slider') + '</span></td>' + cells(S.cost, R.mix, k, 'as set above') + '<td><span class="badge m">in use</span></td></tr>';
+    }
+    $('#ct tbody').innerHTML = h;
+    $('#ct-note').textContent = 'Each row prices ' + S.n + ' × ' + c.name + ' at the typical published rate for that contract and reruns the answer above. Revenue is today\'s, held flat for the whole term, so read the last column as the safety margin: how far token revenue can drop before the GPUs stop covering their bill. Longer contracts are cheaper per hour and usually come with prepayment or take-or-pay.';
+  }
+
+  function fillCell(r) {
+    const m = byId.get(r.id);
+    if (S.demand === 'share') return meter(r.fill) + pct(r.fill) + '<span class="sub">' + 'wants ' + tok(r.demandTok) + '/day</span>';
+    if (S.demand === 'match') return meter(r.fill) + pct(r.fill) + '<span class="sub">' + (r.demandTok > 0 ? 'wants ' + tok(r.demandTok) + '/day' : 'no traffic there') + '</span>';
+    const need = m.vol ? r.served / m.vol : null;
+    return meter(r.fill) + pct(r.fill) + '<span class="sub">' + (need == null ? '' : need > 1 ? '<span class="badge w">! ' + times(need) + ' all OpenRouter traffic</span>' : pct(need) + ' of its OpenRouter traffic') + '</span>';
+  }
+  function detail(r) {
+    const m = byId.get(r.id), t = r.t, c = D.chips[S.chip], cd = r.c;
+    let src;
+    if (t.src === 'est') src = 'Estimated from model size: ' + (m.active ? m.active + 'B active of ' + m.total + 'B parameters' : 'size') + ', scaled from the ' + M.est[t.w].models + ' models benchmarked on this traffic shape. Typical error is a factor of ' + M.est[t.w].sigma + '.';
+    else {
+      const label = M.benchLabel[t.key] || t.key;
+      src = (t.src === 'measured' ? 'InferenceX run of this model' : t.src === 'sibling' ? 'InferenceX run of ' + label + ', the same architecture' : 'InferenceX run of ' + label + ', ' + (t.note || 'rescaled')) +
+        (cd.fw != null ? ' on ' + M.fw[cd.fw] : '') + ', ' + PREC[cd.prec] + (cd.conc ? ', ' + grp(cd.conc) + ' concurrent sessions' : '') + (cd.iv ? ', ' + Math.round(cd.iv) + ' tokens/s per user' : '') + (cd.ttft != null ? ', first token in ' + cd.ttft.toFixed(1) + ' s' : '') + '. Latest run ' + t.date + '.';
+    }
+    const w = Engine.weightsGb(m, cd.prec);
+    const fit = (w != null ? 'Weights about ' + gb(w) + ' at ' + PREC[cd.prec] + ' on ' + r.unit + ' × ' + c.vram + ' GB = ' + gb(r.unit * c.vram) + ' per replica' : 'Size not published') +
+      (t.src === 'measured' || t.src === 'sibling' ? ', the setup the benchmark ran.' : ', keeping ' + pct(S.headroom) + ' free for the KV cache.') + ' ' + (r.kmax === 1 ? '1 replica fits' : r.kmax + ' replicas fit') + ' in ' + S.n + ' GPUs.';
+    const mixTxt = (t.w === 'a' ? 'Agentic coding' : 'Chat 8k/1k') + ': ' + pct(r.hit) + ' of input from cache, ' + (r.tin / r.tout).toFixed(0) + ' input tokens per output token. Market: ' + (m.wHit != null ? pct(m.wHit) + ' cache hits' : 'no cache data') + (m.spd ? ', median ' + Math.round(m.spd) + ' tokens/s per user' : '') + '.';
+    const mix = [r.tin * (1 - r.hit), r.tin * r.hit, r.tout], fo = Engine.outShare(m.wHit);
+    const eps = m.eps.slice().sort((a, b) => ((b.tok || 0) - (a.tok || 0)) || (a.i - b.i));
+    const rc = e => 3.6e-3 * (mix[0] * e.i + mix[1] * Engine.cacheP(e) + mix[2] * e.o);
+    const mx = Math.max(S.cost * 1.5, ...eps.map(rc));
+    let rows = '';
+    for (const e of eps) {
+      const v = rc(e), sh = m.vol && e.tok ? e.tok / m.vol : null, earn = e.tok ? e.tok * ((1 - fo) * (e.ei != null ? e.ei : e.i) + fo * (e.eo != null ? e.eo : e.o)) / 1e6 : null;
+      rows += '<tr><td' + (NAMED.includes(e.p) ? ' class="nm"' : '') + '>' + esc(e.n) + (e.tier !== 'std' ? ' <span class="badge">' + esc(e.tier) + '</span>' : '') + (e.ext ? ' <span class="badge">own price list</span>' : '') + ((e.st || 0) !== 0 ? ' <span class="badge w">! degraded</span>' : '') + '</td>' +
+        '<td>' + esc(e.q === 'unknown' ? '–' : e.q) + '</td><td class="num">' + price(e.i) + ' / ' + price(e.o) + '<span class="sub">cached ' + (e.c != null ? price(e.c) : 'no discount') + '</span></td>' +
+        '<td class="num">' + (e.ei != null ? price(e.ei) + ' / ' + price(e.eo) : '–') + '</td><td class="num">' + (e.hit != null ? pct(e.hit) : '–') + '</td><td class="num">' + (sh != null ? pct(sh) : '–') + '</td>' +
+        '<td class="num">' + (e.spd ? Math.round(e.spd) + ' tok/s' : '–') + '</td><td class="num">' + (earn != null ? money(earn) : '–') + '</td>' +
+        '<td class="num">' + perHr(v) + '<span class="bar" aria-hidden="true"><i style="width:' + Math.min(100, v / mx * 100).toFixed(1) + '%"></i><b style="left:' + Math.min(100, S.cost / mx * 100).toFixed(1) + '%"></b></span></td></tr>';
+    }
+    return '<tr class="d"><td colspan="9"><div class="d-grid"><div><h3>Throughput behind this row</h3><p>' + esc(src) + '</p></div><div><h3>Fit</h3><p>' + esc(fit) + '</p></div><div><h3>Token mix</h3><p>' + esc(mixTxt) + '</p></div></div>' +
+      '<div class="scroll" style="margin:0;padding:0"><table class="sub-t"><thead><tr><th scope="col">Provider</th><th scope="col">Precision</th><th scope="col">List price, in / out</th><th scope="col" title="What buyers actually paid per million tokens today, cache hits included">Realized, in / out</th><th scope="col">Cache hits</th><th scope="col">Share of tokens</th><th scope="col">Speed</th><th scope="col" title="Estimated from its tokens and realized prices">Earns per day, est.</th><th scope="col" title="What one of your GPUs would earn per hour, full, at this provider\'s list price. The tick is your GPU cost.">Your GPU-hour at this price</th></tr></thead><tbody>' + rows + '</tbody></table></div></td></tr>';
+  }
+  function renderModels(R) {
+    document.querySelectorAll('#view button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === S.view)));
+    document.querySelector('[data-count="worth"]').textContent = R.worth.length; document.querySelector('[data-count="fit"]').textContent = R.fit.length; document.querySelector('[data-count="nofit"]').textContent = R.nofit.length;
+    document.querySelectorAll('#tbl th').forEach(th => { const b = th.querySelector('button'); if (b && b.dataset.sort === S.sort) th.setAttribute('aria-sort', 'descending'); else th.removeAttribute('aria-sort'); });
+    const c = D.chips[S.chip], qq = S.q.trim().toLowerCase(), hit = r => !qq || r.id.toLowerCase().includes(qq) || r.name.toLowerCase().includes(qq);
+    const tb = $('#tbl tbody');
+    if (S.view === 'nofit') {
+      const list = R.nofit.filter(hit).sort((a, b) => b.vol - a.vol);
+      tb.innerHTML = list.length ? list.map(r => { const m = byId.get(r.id), w = Engine.weightsGb(m, r.t.prec || S.prec); return '<tr class="r off"><td class="c-model"><span class="nm">' + esc(r.name) + '</span><span class="who">' + esc(m.author) + '</span></td><td colspan="4" style="text-align:left;white-space:normal">' + esc(r.why === 'size unknown' ? 'Parameter count not published, so it cannot be sized.' : r.why === 'no estimate' ? 'No benchmark and no size to estimate from.' : 'Needs ' + (r.t.need === 9999 ? 'more than 72' : r.t.need) + ' × ' + c.name + (w ? ' for about ' + gb(w) + ' of ' + PREC[r.t.prec || S.prec] + ' weights' : '') + '; you have ' + S.n + '.') + '</td><td class="num">' + tok(r.vol) + '<span class="sub">tokens a day</span></td><td colspan="3"></td></tr>'; }).join('') : '<tr><td colspan="9" style="text-align:left;color:var(--ink2)">Every model fits this setup.</td></tr>';
+      return;
+    }
+    let list = (S.view === 'worth' ? R.worth : R.fit).filter(hit);
+    const key = {margin: r => (r.priced ? r.margin : -Infinity), rev: r => (r.priced ? r.rev : -Infinity), rcap: r => (r.priced ? r.rcap : -Infinity), vol: r => r.vol}[S.sort];
+    list = S.sort === 'name' ? list.slice().sort((a, b) => a.name.localeCompare(b.name)) : list.slice().sort((a, b) => key(b) - key(a));
+    if (!list.length) { tb.innerHTML = '<tr><td colspan="9" style="text-align:left;color:var(--ink2)">' + (qq ? 'No model matches that filter.' : S.view === 'worth' ? 'Nothing here has both a price at this level and enough traffic to fill one replica. Try "All that fit".' : 'No model fits this setup.') + '</td></tr>'; return; }
+    const pr = list.filter(r => r.priced).map(r => r.rcap).sort((a, b) => a - b);
+    const mx = Math.max(S.cost * 1.5, pr.length ? pr[Math.min(pr.length - 1, Math.floor(pr.length * 0.9))] : 0);
+    let h = '';
+    for (const r of list) {
+      const m = byId.get(r.id), tags = srcBadge(r) + '<span class="badge">' + (r.t.w === 'a' ? 'agentic' : 'chat') + '</span>' + (r.t.slow ? '<span class="badge w">! slower than floor</span>' : '') + (m.nohf ? '<span class="badge w">! weights gated</span>' : '') + (r.priced && r.thin ? '<span class="badge">thin market</span>' : '');
+      h += '<tr class="r' + (r.priced ? '' : ' off') + '" data-id="' + esc(r.id) + '" tabindex="0" role="button" aria-expanded="' + open.has(r.id) + '"><td class="c-model"><span class="nm">' + esc(r.name) + '</span><span class="who">' + esc(m.author) + (m.total ? ' · ' + (m.dense ? m.total + 'B dense' : m.active + 'B active of ' + m.total + 'B') : '') + '</span><div class="tags">' + tags + '</div></td>';
+      if (!r.priced) { h += '<td class="num">' + r.unit + ' per replica<span class="sub">' + PREC[r.c.prec] + '</span></td><td class="num">' + rate(r.tin) + ' in<span class="sub">' + rate(r.tout) + ' out</span></td><td colspan="2" style="text-align:left">Not offered at this price level</td><td class="num">' + tok(r.vol) + '</td><td colspan="3"></td></tr>'; }
+      else {
+        h += '<td class="num">' + r.k + ' × ' + r.unit + '<span class="sub">' + PREC[r.c.prec] + ' · ' + r.gpus + ' of ' + S.n + '</span></td>' +
+          '<td class="num">' + rate(r.tin) + ' in<span class="sub">' + rate(r.tout) + ' out</span></td>' +
+          '<td class="num">' + price(r.price.i) + ' / ' + price(r.price.o) + '<span class="sub">cached ' + price(r.price.c) + '</span></td>' +
+          '<td class="num">' + perHr(r.rcap) + '<span class="bar" aria-hidden="true"><i style="width:' + Math.min(100, r.rcap / mx * 100).toFixed(1) + '%"></i><b style="left:' + Math.min(100, S.cost / mx * 100).toFixed(1) + '%"></b></span></td>' +
+          '<td class="num">' + tok(r.vol) + '<span class="sub">tokens/day</span></td>' +
+          '<td class="num">' + fillCell(r) + '</td>' +
+          '<td class="num">' + money(r.rev) + '<span class="sub">' + perHr(r.earnHr) + ' per GPU-h</span></td>' +
+          '<td class="num">' + signed(r.margin, money(r.margin)) + '<span class="sub">after ' + r.gpus + ' GPU' + (r.gpus > 1 ? 's' : '') + '</span></td></tr>';
+      }
+      if (open.has(r.id)) h += detail(r);
+    }
+    tb.innerHTML = h;
+  }
+  function renderProviders() {
+    const P = Engine.providers(S), tt = P.reduce((a, p) => a + p.tok, 0), tr = P.reduce((a, p) => a + p.rev, 0);
+    const top = P.filter(p => p.rev > 0), shown = provAll ? P : top.slice(0, 15).concat(P.filter(p => NAMED.includes(p.slug) && !top.slice(0, 15).includes(p)));
+    $('#prov tbody').innerHTML = shown.map(p => '<tr' + (NAMED.includes(p.slug) ? ' class="named"' : '') + '><td>' + esc(p.name) + '</td><td class="num">' + p.models + '</td><td class="num">' + (p.tok > 0 ? tok(p.tok) : 'none seen') + '</td><td class="num">' + (p.tok > 0 ? pct(p.tok / tt) : '–') + '</td><td class="num">' + (p.tok > 0 ? money(p.rev) : '–') + '</td><td class="num">' + (p.priceIdx != null ? times(p.priceIdx) : p.listIdx != null ? times(p.listIdx) + ' †' : '–') + '</td><td class="num">' + times(p.speedIdx) + '</td><td class="num">' + (p.gpus > 0 ? (p.gpus >= 10 ? grp(p.gpus) : p.gpus.toFixed(1)) : '–') + '</td><td class="num">' + perHr(p.perGpuHr) + '</td></tr>').join('');
+    $('#prov-note').textContent = 'Open-weight models only, paid traffic routed through OpenRouter: about ' + tok(tt) + ' tokens and ' + money(tr) + ' a day across ' + top.length + ' providers. Revenue is estimated from each provider\'s token volume and realized prices; the split between input and output tokens is not published, so treat it as good to about ±40%. † compares list prices where there is no traffic.';
+    $('#prov-more').textContent = provAll ? 'Show the top 15' : 'Show all ' + P.length + ' providers'; $('#prov-more').hidden = P.length <= shown.length && !provAll;
+  }
+  let rterm = null, rfit = true, rall = false, rq = '', rmax = 25;
+  const CLS = {hyp: 'Hyperscaler', mkt: 'Marketplace', brk: 'Broker', deal: 'Filing'};
+  const FLG = {sv: 'serverless', disc: 'list price × term discount', ff: 'not confirmed as NVL72'};
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const day = d => { if (!d) return '–'; const p = d.split('-'), mo = MONTHS[+p[1] - 1] || ''; return p[2] ? +p[2] + ' ' + mo : mo + ' ' + p[0]; };
+  function seenBy(r) {
+    const v = r.via, kinds = ['feed', 'check', 'page', 'savrn'].filter(k => v.includes(k)).length;
+    const a = v.includes('feed') ? "provider's price feed" : v.includes('check') || v.includes('page') ? "provider's page" : v.includes('savrn') ? 'SAVRN price table' : 'another tracker';
+    return a + (kinds > 1 ? ', ' + kinds + ' reads agree' : '');
+  }
+  function renderRent() {
+    const sec = $('#rent'); if (!Q) { sec.hidden = true; return; }
+    const c = D.chips[S.chip], all = QB[S.chip] || [], qq = rq.trim().toLowerCase();
+    const cur0 = rterm || (S.term !== 'custom' ? S.term : 'od');
+    const tabs = ORDER.concat(['q']).filter(k => all.some(r => r.t === k)), cur = tabs.includes(cur0) ? cur0 : (tabs.includes('od') ? 'od' : tabs[0]);
+    const pass = r => (rall || r.use || r.t === 'q') && (!rfit || r.u == null || r.min <= S.n) && (!qq || (r.p + ' ' + r.o).toLowerCase().includes(qq));
+    const base = all.filter(pass), priced = all.filter(r => r.u != null), used = priced.filter(r => r.use);
+    $('#rent-h').textContent = 'What ' + c.name + ' rents for';
+    $('#rent-note').textContent = plural(priced.length, 'published price') + ' for ' + c.name + ' from ' + plural(new Set(priced.map(r => r.p)).size, 'provider') + ', collected ' + longDay(Q.asof) + ', in US dollars per GPU per hour. ' + used.length + ' feed the summary above. The rest are kept for reference and left out: stale or withdrawn listings, superseded figures, estimates, managed-inference rates, PCIe cards and contracts disclosed in filings.';
+    $('#rfit-l').textContent = 'Only prices open to an order of ' + gpus(S.n);
+    $('#rterm').innerHTML = tabs.map(k => '<button type="button" data-rterm="' + k + '" aria-pressed="' + (k === cur) + '">' + (k === 'q' ? 'No public price' : k === 'res' ? 'Length not stated' : tname(k)) + ' <span class="num">' + base.filter(r => r.t === k).length + '</span></button>').join('');
+    const rows = base.filter(r => r.t === cur).sort((a, b) => ((a.u == null ? 1e9 : a.u) - (b.u == null ? 1e9 : b.u)) || (a.p < b.p ? -1 : a.p > b.p ? 1 : 0));
+    const row = r => {
+      const off = !r.use && r.u != null, href = /^https?:\/\//.test(r.url || '') ? r.url : '#';
+      const badges = (CLS[r.k] ? '<span class="badge">' + CLS[r.k] + '</span>' : '') + (r.f || []).filter(f => FLG[f]).map(f => '<span class="badge">' + FLG[f] + '</span>').join('') + (off ? '<span class="badge w">left out: ' + esc(r.why || 'not counted') + '</span>' : '');
+      const size = r.u == null ? '' : r.lot ? gpus(r.lot) + '<span class="sub">sold as a block</span>' : r.sizes ? r.sizes.join(', ') + ' GPUs' : r.mq ? '<span class="idle">not stated</span>' : gpus(r.min);
+      return '<tr' + (off ? ' class="off"' : '') + '><td class="c-prov"><a class="nm" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(r.p) + '</a><span class="who">' + esc(r.o) + '</span>' + (badges ? '<span class="tags">' + badges + '</span>' : '') + '</td>' +
+        '<td class="num">' + (r.u == null ? '<span class="idle">on request</span>' : usd2(r.u) + (r.u2 ? ' to ' + usd2(r.u2) : '') + (r.tl ? '<span class="sub">' + esc(r.tl) + '</span>' : '')) + '</td>' +
+        '<td class="num">' + size + '</td>' +
+        '<td class="c-pub">' + esc(r.pub || '') + (r.cond || r.av ? '<span class="who">' + esc([r.av, r.cond].filter(Boolean).join(' · ')) + '</span>' : '') + '</td>' +
+        '<td class="nw num">' + day(r.d) + '<span class="sub">' + seenBy(r) + '</span></td>' +
+        '<td>' + (r.u != null ? (Math.abs(S.cost - r.u) < 0.005 ? '<button type="button" class="mini" disabled>In use</button>' : '<button type="button" class="mini" data-q="' + r.i + '">Use</button>') : '') + '</td></tr>';
+    };
+    $('#rt tbody').innerHTML = rows.length ? rows.slice(0, rmax).map(row).join('') : '<tr><td colspan="6" class="idle" style="text-align:left">' + (rfit && all.some(r => r.t === cur && (rall || r.use)) ? 'Nothing published for an order of ' + gpus(S.n) + '. Untick the first box to see prices for larger orders.' : 'Nothing here with these filters.') + '</td></tr>';
+    const more = $('#rent-more'); more.hidden = rows.length <= 25; more.textContent = rmax > 25 ? 'Show the first 25' : 'Show all ' + rows.length;
+    $('#rent-foot').innerHTML = 'Typical is the middle of each provider\'s best price open to the order, without hyperscalers and peer-to-peer marketplaces; their rows still set the low and high. A block offer counts only when the order is at least the block. Every provider name links to where the price is published' + (Q.pages && Q.pages[S.chip] ? '; the tracker table is at <a href="' + esc(Q.pages[S.chip]) + '" target="_blank" rel="noopener">SAVRN\'s ' + esc(c.name.replace(' NVL72', '')) + ' page</a>' : '') + '.';
+  }
+  function render() {
+    syncCost(); renderControls(); const R = compute(); renderAnswer(R); renderModels(R); renderProviders(); renderRent(); save();
+  }
+
+  // ---------- events
+  const clampN = v => Math.max(1, Math.min(576, Math.round(v) || 1));
+  $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const c = D.chips[b.dataset.chip]; S.chip = c.key; S.n = c.defN; S.cost = c.price; S.term = Q ? 'od' : 'custom'; S.want = 'od'; S.months = 0; S.costLabel = ''; rterm = null; rmax = 25; open.clear(); render(); });
+  $('#counts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.n = clampN(+b.dataset.n); render(); });
+  $('#n').addEventListener('input', e => { if (e.target.value === '') return; S.n = clampN(+e.target.value); render(); });
+  $('#n').addEventListener('blur', e => { e.target.value = S.n; });
+  const ownPrice = v => { S.cost = v; S.term = 'custom'; S.months = 0; S.costLabel = ''; };
+  $('#cost').addEventListener('input', e => { const v = parseFloat(e.target.value); if (!isFinite(v) || v < 0) return; ownPrice(Math.min(100, v)); render(); });
+  $('#cost').addEventListener('blur', e => { e.target.value = S.cost.toFixed(2); });
+  $('#cost-r').addEventListener('input', e => { ownPrice(+e.target.value); render(); });
+  const pickTerm = e => { const b = e.target.closest('button[data-term]'); if (!b || b.disabled) return; S.term = S.want = b.dataset.term; rterm = null; rmax = 25; render(); };
+  $('#terms').addEventListener('click', pickTerm);
+  $('#ct').addEventListener('click', pickTerm);
+  $('#rterm').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; rterm = b.dataset.rterm; rmax = 25; renderRent(); });
+  $('#rfit').addEventListener('change', e => { rfit = e.target.checked; rmax = 25; renderRent(); });
+  $('#rall').addEventListener('change', e => { rall = e.target.checked; rmax = 25; renderRent(); });
+  $('#rq').addEventListener('input', e => { rq = e.target.value; rmax = 25; renderRent(); });
+  $('#rent-more').addEventListener('click', () => { rmax = rmax > 25 ? 25 : 1e9; renderRent(); });
+  $('#rt').addEventListener('click', e => { const b = e.target.closest('button[data-q]'); if (!b || !Q) return; const r = Q.rows[+b.dataset.q]; if (!r || r.u == null) return;
+    S.cost = r.u; S.term = 'custom'; S.months = r.m || 0; S.costLabel = r.p + "'s " + (r.t === 'mo' || r.t === 'res' ? (r.tl || ADJ[r.t]) : ADJ[r.t]) + ' price'; render(); });
+  lv.addEventListener('change', () => { S.level = lv.value; render(); });
+  $('#demand').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.demand = b.dataset.demand; render(); });
+  $('#demand-r').addEventListener('input', e => { if (S.demand === 'share') S.share = +e.target.value / 100; else if (S.demand === 'util') S.util = +e.target.value / 100; render(); });
+  $('#wl').addEventListener('change', e => { S.wl = e.target.value; render(); });
+  $('#floor').addEventListener('change', e => { S.floor = e.target.value === 'mkt' ? 'mkt' : +e.target.value; render(); });
+  $('#prec').addEventListener('change', e => { S.prec = +e.target.value; render(); });
+  $('#eff').addEventListener('input', e => { S.eff = +e.target.value / 100; render(); });
+  $('#headroom').addEventListener('input', e => { S.headroom = +e.target.value / 100; render(); });
+  $('#view').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.view = b.dataset.view; render(); });
+  $('#q').addEventListener('input', e => { S.q = e.target.value; renderModels(compute()); });
+  $('#tbl thead').addEventListener('click', e => { const b = e.target.closest('button[data-sort]'); if (!b) return; S.sort = b.dataset.sort; render(); });
+  const toggle = tr => { const id = tr.dataset.id; if (!id) return; if (open.has(id)) open.delete(id); else open.add(id); renderModels(compute()); const again = document.querySelector('#tbl tr.r[data-id="' + CSS.escape(id) + '"]'); if (again) again.focus({preventScroll: true}); };
+  $('#tbl tbody').addEventListener('click', e => { if (e.target.closest('a')) return; const tr = e.target.closest('tr.r'); if (tr) toggle(tr); });
+  $('#tbl tbody').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const tr = e.target.closest('tr.r'); if (tr && e.target === tr) { e.preventDefault(); toggle(tr); } });
+  $('#prov-more').addEventListener('click', () => { provAll = !provAll; renderProviders(); });
+  if (S.floor !== 'mkt') S.floor = +S.floor;
+  render();
+})();
+</script>
+</body>
+</html>

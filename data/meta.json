@@ -1,0 +1,198 @@
+{
+ "generated": "2026-12-08T10:53Z",
+ "pricesAt": "2026-12-08T10:03Z",
+ "trafficAt": "2026-12-08T10:03Z",
+ "dayFrac": 0.4191,
+ "benchLatest": "2026-12-08",
+ "benchOldest": "2025-10-29",
+ "chips": [
+  {
+   "key": "b300",
+   "name": "B300",
+   "long": "HGX B300 · Blackwell Ultra",
+   "vram": 288,
+   "nvl": false,
+   "counts": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    72
+   ],
+   "defN": 8,
+   "price": 9.95
+  },
+  {
+   "key": "gb300",
+   "name": "GB300 NVL72",
+   "long": "GB300 NVL72 rack · Blackwell Ultra",
+   "vram": 288,
+   "nvl": true,
+   "counts": [
+    4,
+    8,
+    16,
+    32,
+    72,
+    144
+   ],
+   "defN": 72,
+   "price": 15.93
+  },
+  {
+   "key": "b200",
+   "name": "B200",
+   "long": "HGX B200 · Blackwell",
+   "vram": 180,
+   "nvl": false,
+   "counts": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    64
+   ],
+   "defN": 8,
+   "price": 8.25
+  },
+  {
+   "key": "gb200",
+   "name": "GB200 NVL72",
+   "long": "GB200 NVL72 rack · Blackwell",
+   "vram": 186,
+   "nvl": true,
+   "counts": [
+    4,
+    8,
+    16,
+    32,
+    72,
+    144
+   ],
+   "defN": 72,
+   "price": 11.88
+  },
+  {
+   "key": "h200",
+   "name": "H200",
+   "long": "HGX H200 · Hopper",
+   "vram": 141,
+   "nvl": false,
+   "counts": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    64
+   ],
+   "defN": 8,
+   "price": 5.35
+  },
+  {
+   "key": "h100",
+   "name": "H100",
+   "long": "HGX H100 · Hopper",
+   "vram": 80,
+   "nvl": false,
+   "counts": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    64
+   ],
+   "defN": 8,
+   "price": 4.41
+  }
+ ],
+ "est": {
+  "a": {
+   "slope": -1.028,
+   "tslope": 0.0,
+   "inter": {
+    "h100": 841.4,
+    "h200": 2756.0,
+    "b200": 10250.0,
+    "gb200": 16050.0,
+    "b300": 15730.0,
+    "gb300": 28150.0
+   },
+   "sigma": 2.0,
+   "maxerr": 5.7,
+   "n": 58,
+   "models": 12,
+   "ratio": 133.2,
+   "hit": 0.958
+  },
+  "c": {
+   "slope": -0.618,
+   "tslope": -0.475,
+   "inter": {
+    "h100": 18180.0,
+    "h200": 22650.0,
+    "b200": 114900.0,
+    "gb200": 149500.0,
+    "b300": 113900.0,
+    "gb300": 257300.0
+   },
+   "sigma": 1.54,
+   "maxerr": 2.9,
+   "n": 47,
+   "models": 10,
+   "ratio": 8.0,
+   "hit": 0.0
+  }
+ },
+ "fp8Factor": 0.61,
+ "ttftMax": 5.0,
+ "fw": [
+  "sglang",
+  "dynamo-sglang",
+  "trt",
+  "vllm",
+  "dynamo-trt",
+  "dynamo-vllm",
+  "llmd-vllm",
+  "tilert",
+  "tokenspeed"
+ ],
+ "benchLabel": {
+  "dsr1": "DeepSeek R1",
+  "dsv4": "DeepSeek V4 Pro",
+  "dsv41flash": "DeepSeek V4.1 Flash",
+  "glm5": "GLM-5",
+  "glm5.1": "GLM-5.1",
+  "glm5.2": "GLM-5.2",
+  "glm5.3": "GLM-5.3",
+  "glm5.3flash": "GLM-5.3 Flash",
+  "gptoss120b": "gpt-oss-120b",
+  "kimik2.5": "Kimi K2.5",
+  "kimik2.6": "Kimi K2.6",
+  "kimik3": "Kimi K3",
+  "kimik3.1": "Kimi K3.1 Pro",
+  "llama70b": "Llama 3.3 70B",
+  "minimaxm2.5": "MiniMax M2.5",
+  "minimaxm3": "MiniMax M3",
+  "minimaxm31flash": "MiniMax M3.1 Flash",
+  "musespark": "Muse Spark Open",
+  "qwen3.5": "Qwen3.5 397B",
+  "qwen3.8next": "Qwen3.8 Flash"
+ },
+ "headroom": 0.25,
+ "counts": {
+  "models": 150,
+  "endpoints": 820,
+  "benchRows": 2856,
+  "benchPoints": 1585
+ },
+ "quotes": {
+  "asof": "2026-12-08",
+  "priced": 480,
+  "used": 284,
+  "providers": 59
+ }
+}
